@@ -260,6 +260,14 @@ SQL on FHIR conformance cases. Still to do: measure 1,000 patients in CI (loadin
 ~30 min, so the "under 30 minutes" target will need `$import` or parallel loading).
 
 ### Phase 2: Quality measures and CQL (weeks 8–14)
+
+**Status (2026-11-14): first slice working.** `content/ecqm.yaml` pins three QI-Core eCQMs
+(CMS165, CMS122, CMS68) from `ecqm-content-qicore-2025`; `scripts/ecqm.py` fetches them, expands
+value sets from VSAC with the user's UMLS key, runs the MADiE test cases, prepares Synthea data for
+QI-Core retrieves and evaluates on HAPI; walkthrough #2 is
+[Your first eCQM](guides/first-ecqm.md), with a first CQL vs. Tuva comparison (CMS68 / MIPS 130).
+Next: promote the script into `kindling-content` / `kindling-cql`, report the engine and CMS165
+issues upstream, and curate a cohort that exercises every population.
 - `quality` profile: HAPI clinical-reasoning plus Blaze.
 - `kindling-content` pulling a starter set of about 5 eCQMs with VSAC expansion via the
   user's UMLS key. Start with measures Tuva also implements, so the CQL vs. SQL

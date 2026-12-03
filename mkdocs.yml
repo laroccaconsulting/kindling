@@ -39,9 +39,11 @@ nav:
   - Home: index.md
   - Walkthroughs:
       - Zero to dashboard: guides/zero-to-dashboard.md
+      - Your first eCQM: guides/first-ecqm.md
   - Concepts:
       - From Synthea FHIR to Tuva: concepts/synthea-to-tuva.md
       - SQL on FHIR: concepts/sql-on-fhir.md
+  - FAQ: faq.md
   - Packages: packages.md
   - Landscape: landscape.md
   - Vision & plan: PLAN.md

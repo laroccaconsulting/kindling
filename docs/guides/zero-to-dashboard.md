@@ -16,7 +16,8 @@ if these commands stop working, the build goes red.
 ## Prerequisites
 
 - Docker with Compose v2, and ~6 GB of free RAM
-- Java 17+ (Synthea runs on the JVM)
+- Java 17+ (Synthea runs on the JVM). On macOS, `/usr/bin/java` is only a stub: install a JDK
+  (e.g. `brew install openjdk@21`) and put its `bin` directory on `PATH`
 - [uv](https://docs.astral.sh/uv/) (Python package manager)
 
 ## 1. Get the code and start HAPI FHIR
@@ -91,7 +92,9 @@ overview** dashboard on startup:
 
 Dashboards are code: `superset/build_assets.py` defines the datasets, charts and layout and
 writes an import bundle to `superset/assets/`. Edit it, rerun it, and rebuild the image
-(`docker compose -f stack/compose.yaml --profile analytics up -d --build`).
+(`docker compose -f stack/compose.yaml --profile analytics up -d --build`). The container
+imports the bundle on every start and overwrites earlier imports, so changes reach an
+existing Superset without deleting its volume.
 
 ## Clean up
 
@@ -114,3 +117,8 @@ the seams:
 - **Synthea → Tuva.** SNOMED → ICD-10-CM, RxNorm → NDC, derived settings, bill types and
   enrollment. Every assumption is listed in
   [From Synthea FHIR to Tuva](../concepts/synthea-to-tuva.md).
+
+## Next
+
+[Your first eCQM](first-ecqm.md) runs CMS eCQMs written in CQL against the same patients on
+HAPI, and compares one of them with Tuva's SQL version.

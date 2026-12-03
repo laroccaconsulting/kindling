@@ -20,6 +20,15 @@ x-hapi-env: &hapi-env
   HAPI_FHIR_BULK_EXPORT_FILE_RETENTION_PERIOD_HOURS: "24"
   # Clinical Reasoning: $evaluate-measure, $care-gaps, Library/$evaluate.
   HAPI_FHIR_CR_ENABLED: "true"
+  # How CQL retrieves match data. DECLARED (HAPI's default): a QI-Core retrieve like
+  # [Encounter] only matches resources whose meta.profile names the QI-Core profile, so Synthea
+  # data (US Core) needs `scripts/ecqm.py prepare` first. Don't use OFF: it also drops the
+  # filtering that profile-only retrieves rely on ([USCoreBloodPressureProfile] then returns
+  # every Observation). USE_INLINE_CODES (HAPI's default is FILTER_IN_MEMORY) filters codes in
+  # the database search: ~1.5x faster here, and safe once `prepare` has inlined medication codes.
+  # See docs/guides/first-ecqm.md.
+  HAPI_FHIR_CR_CQL_DATA_PROFILE_MODE: ${KINDLING_CQL_PROFILE_MODE:-DECLARED}
+  HAPI_FHIR_CR_CQL_DATA_TERMINOLOGY_PARAMETER_MODE: ${KINDLING_CQL_TERMINOLOGY_MODE:-USE_INLINE_CODES}
   # Synthea bundles reference Practitioners/Organizations by conditional URL.
   HAPI_FHIR_ALLOW_EXTERNAL_REFERENCES: "true"
   HAPI_FHIR_CLIENT_ID_STRATEGY: ANY
@@ -49,7 +58,7 @@ services:
       - hapi-db:/var/lib/postgresql/data
 
   hapi:
-    image: hapiproject/hapi:v8.12.0-1
+    image: hapiproject/hapi:v8.12.0-2
     profiles: [core, analytics, quality, full]
     environment: *hapi-env
     ports:
@@ -57,7 +66,7 @@ services:
     depends_on:
       hapi-db:
         condition: service_healthy
-    mem_limit: ${KINDLING_HAPI_MEM:-3g}
+    mem_limit: ${KINDLING_HAPI_MEM:-4g}
 
   superset:
     build:

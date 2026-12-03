@@ -19,6 +19,9 @@ flowchart LR
 
 - **[Zero to dashboard](guides/zero-to-dashboard.md).** Run the whole pipeline on your laptop:
   synthetic patients in a FHIR server, flattened with SQL on FHIR, modeled by Tuva.
+- **[Your first eCQM](guides/first-ecqm.md).** Run CMS quality measures written in CQL on the same
+  patients, trace why a patient is in or out, and compare with Tuva's SQL version.
+- **[FAQ](faq.md).** The problems you'll hit (profiles, value sets, engine quirks) and what to do.
 - **[From Synthea FHIR to Tuva](concepts/synthea-to-tuva.md).** Every gap between
   synthetic FHIR and billing-grade claims, and how Kindling bridges it.
 - **[Landscape](landscape.md).** The tools, what they do and how they connect.

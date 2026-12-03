@@ -40,6 +40,9 @@ uv run kindling up --profile analytics   # Superset on http://localhost:8088 (ad
 ```
 
 Full walkthrough: [`docs/guides/zero-to-dashboard.md`](docs/guides/zero-to-dashboard.md).
+Then run CMS eCQMs written in CQL on the same patients:
+[`docs/guides/first-ecqm.md`](docs/guides/first-ecqm.md). Problems you're likely to hit, and
+what to do about them: [`docs/faq.md`](docs/faq.md).
 
 ## Repository layout
 
@@ -48,9 +51,11 @@ Full walkthrough: [`docs/guides/zero-to-dashboard.md`](docs/guides/zero-to-dashb
 | `packages/` | `kindling-*` Python packages (uv workspace): synthea, fhir-load, bulk, sof, health (CLI) |
 | `dbt/` | Tuva connector: flattened FHIR → Tuva input layer → Tuva Core + Quality Measures |
 | `stack/` | Docker Compose profiles and the certified version matrix |
+| `content/` | Manifests of the CQL measure content Kindling runs (pointers to upstream, not copies) |
+| `scripts/` | `ecqm.py` (fetch, expand, load, test and evaluate eCQMs) and maintenance scripts |
 | `superset/` | Slim Superset image and dashboards as code |
 | `docs/` | MkDocs site: walkthroughs, concepts, landscape, plan and ADRs |
-| `.github/workflows/` | CI, the nightly end-to-end pipeline, and docs publishing |
+| `.github/workflows/` | CI, the end-to-end pipeline (every push to main and every PR), and docs publishing |
 
 ## Principles
 
