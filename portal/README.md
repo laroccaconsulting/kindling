@@ -7,9 +7,14 @@ http://localhost:8000. The same files will be served from S3 + CloudFront in pro
 ```bash
 uv run kindling up --profile analytics     # HAPI, Superset and the portal
 uv run kindling run --patients 100         # the data
-uv run kindling portal                     # build the portal's data files (see "Status")
+uv run kindling portal                     # build the portal's data files
 open http://localhost:8000
 ```
+
+Port 8000 taken? `KINDLING_PORTAL_PORT=8001 uv run kindling up --profile analytics`.
+
+For the CQL parts, run the eCQM steps first ([Your first eCQM](../docs/guides/first-ecqm.md)):
+`ecqm.py evaluate` and then `ecqm.py trace`, then `kindling portal` again.
 
 | URL | Served from |
 |---|---|
@@ -25,11 +30,26 @@ open http://localhost:8000
 | Shell: top bar, banner, pipeline strip, FHIR resource side panel (`assets/app.js`, `assets/kindling.css`) | Done |
 | Overview (`index.html`): the six stages, with live FHIR counts | Done |
 | Caddy service in `stack/compose.yaml`, read-only `/fhir` | Done |
-| `scripts/ecqm.py trace`: every Initial Population patient's CQL results, as JSON | Written. **Not yet run against real VSAC content** |
-| `kindling portal` data build | To do |
-| Patients, Patient, Measures, Measure and Dashboards pages | To do |
-| Pipeline: run `trace` and `kindling portal`, include `.kindling/portal` in the artifacts | To do |
-| Playwright smoke test of every page in CI | To do |
+| `scripts/ecqm.py trace`: every Initial Population patient's CQL results, as JSON | Done. First run against real VSAC content 2026-12-03 (100 patients: 8 + 5 + 50 traces) |
+| `kindling portal` data build (`packages/kindling-health/src/kindling_health/portal.py`) | Done, with unit tests |
+| Patients, Patient, Measures, Measure and Dashboards pages | Done |
+| Pipeline: run `trace` and `kindling portal`, include `.kindling/portal` in the artifacts | Done |
+| Playwright smoke test of every page in CI (`portal/tests`) | Done |
+
+## Testing
+
+`portal/tests/test_smoke.py` loads every page in Chromium at phone width, in light and dark mode,
+and fails on console errors, uncaught exceptions or failed requests from the portal itself (not
+from Superset inside the dashboard's iframe), a missing heading, or sideways scrolling. The
+pipeline workflow runs it after `kindling portal`.
+
+```bash
+uv sync --group portal && uv run playwright install chromium
+PORTAL_URL=http://localhost:8000 uv run pytest portal/tests
+```
+
+`PORTAL_EXPECT` says what the build should hold: `ecqm` (CQL results too), `data` (the default)
+or `none` (checks that pages degrade cleanly without build data).
 
 ## Page conventions
 
@@ -78,12 +98,24 @@ It writes the files below. Tuva's `person_id` is the FHIR `Patient.id`
 **`config.json`** (optional): `{"superset_url": "https://superset.example.org"}`. Not written
 locally.
 
+**`views.json`**: how each SQL-on-FHIR table is made, from the ViewDefinitions `flatten` runs
+(`kindling-sof`'s bundled US Core set), for the patient page's "How this table is made".
+```json
+{"fhir.condition": {"resource": "Condition", "title": "Conditions", "description": "…",
+  "columns": [{"name": "code_code", "path": "code.coding.first().code", "type": "code", "for_each": null}],
+  "definition": {"resourceType": "https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition", "…": "…"}}}
+```
+`for_each` is the `forEach` path (or chain) a column is evaluated inside, if any. The
+`fhir.*` tables in `patients/<id>.json` keep their ViewDefinition column names.
+
 **`patients.json`**: one row per patient, for the list page.
 ```json
 [{"id": "5ef4…", "name": "Ana Díaz", "sex": "female", "birth_date": "1961-04-02", "death_date": null,
   "age": 64, "race": "white", "city": "Boston", "encounters": 87, "conditions": 23, "paid": 41250.13,
   "cql": {"CMS165": "numerator", "CMS122": null, "CMS68": "denominator"}}]
 ```
+`paid` is the patient's medical plus pharmacy claims paid in Tuva (`null` without Tuva).
+`cql` has one key per measure with eCQM results (`{}` without any).
 `cql[measure]` is the furthest population the patient reached: `numerator`,
 `denominator-exclusion`, `denominator-exception`, `denominator`, `initial-population`, or
 `null` if they're not in the measure.
@@ -107,7 +139,7 @@ locally.
 Each table is capped (about 50 rows, most recent first) with `total` giving the real count.
 Columns are picked per table for readability, not copied wholesale. `trace` comes from
 `ecqm.py trace` unchanged. `measures[].tuva` holds the paired Tuva measure's flags for this
-patient, where the manifest pairs one.
+patient, where the manifest pairs one: all zeros if Tuva didn't consider the patient for it.
 
 **`measures.json`**
 ```json
@@ -123,10 +155,15 @@ patient, where the manifest pairs one.
 - `cql_source`: the main library's CQL text. The upstream content is CC0, and the CQL only
   names value sets by OID; it doesn't contain their codes.
 - `populations`: `{code: [patient ids]}` from the eCQM report.
-- `comparison` (paired measures only): patients in the CQL denominator only, the Tuva
-  denominator only, and both; the same for numerators.
-- `notes`: known issues from the manifest (for example CMS165 → issue #3; CMS68 vs. CQM130 →
-  issue #7). Add a `notes:` list per measure to `content/ecqm.yaml` for these.
+- `comparison` (paired measures only, otherwise `null`): patients in the CQL denominator
+  only, the Tuva denominator only, and both; the same for numerators:
+  `{"denominator": {"cql_only": [ids], "tuva_only": [ids], "both": [ids]}, "numerator": {…}}`.
+- `notes`: known issues from the `notes:` list of each measure in `content/ecqm.yaml`, as
+  `{"issue": 3, "text": "…", "url": "https://github.com/laroccaconsulting/kindling/issues/3"}`.
+
+Rates are fractions everywhere: Tuva's `performance_rate` (a percentage) is divided by 100 so it
+compares directly with the CQL `score`. `measures/<key>.json` exists only for measures with
+eCQM results.
 
 ## Pages to build
 
