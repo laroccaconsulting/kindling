@@ -80,34 +80,48 @@ OpenTofu, with state in S3. Nothing gets created by hand in the console (ADR 000
 
 ### 3. Publish workflow (TODO)
 - [ ] After `pipeline.yml` succeeds on `main` (or a manual demo build): upload artifacts to
-      `s3://<artifacts>/builds/<sha>/`, then update `latest`.
+      `s3://<artifacts>/builds/<sha>/` with a `SHA256SUMS` file (`deploy/boot.sh` checks it), then
+      write the commit sha to `latest`.
 - [ ] Sync `portal/` and `.suture/portal/` (as `data/`) to the portal bucket, write
       `data/config.json` with `superset_url`, invalidate `/data/*`.
 - [ ] Never upload `.suture/ecqm/valuesets/` or anything else holding VSAC content; keep the
       `"expansion"` guard from `pipeline.yml`.
-- [ ] Tell the instance there's a new build (SSM Run Command running the boot script's refresh
-      step), or let it poll `latest`.
+- [x] Tell the instance there's a new build: it polls `latest` every 10 minutes (`deploy/boot.sh`),
+      so the workflow needs no access to the instance.
 - Done when a push to main updates the site without anyone logging in anywhere.
 
-### 4. Production stack on the instance (TODO: `deploy/compose.prod.yaml` + `deploy/Caddyfile`)
-- [ ] Caddy with real TLS for `superset.suture.<domain>` and the CloudFront origin, plus rate limits.
-      Only Caddy publishes ports (80/443); HAPI, Postgres and Superset stay on the Docker network.
-      (`SUTURE_BIND` only matters for the local compose file.)
-- [ ] HAPI: `HAPI_FHIR_CR_ENABLED=false` (ADR 0007: no CQL on the public server), smaller heap,
-      read-only through Caddy.
-- [ ] Superset: `SUTURE_SUPERSET_PUBLIC=1`, secret and admin password from SSM. The image is
-      built from `superset/Dockerfile`, so it needs an arm64 build (build in CI and push to ECR/GHCR,
-      or build on the instance).
-- [ ] Memory budget for 4 GB: HAPI + Postgres + Superset (1.5 GB limit locally) + Caddy. Measure
-      with the 1,000-patient restore before go-live.
+### 4. Production stack on the instance (`deploy/compose.prod.yaml` + `deploy/Caddyfile`)
+- [x] Caddy with real TLS for `superset.suture.<domain>` and `origin.suture.<domain>` (CloudFront's
+      origin for `/fhir/*`), plus per-visitor rate limits (`deploy/caddy/Dockerfile` adds the
+      `caddy-ratelimit` plugin; AWS WAF would cost ~$6/month). Only Caddy publishes ports (80/443).
+      The origin host answers 403 unless the request carries CloudFront's `X-Suture-Origin` secret,
+      refuses writes (405) and FHIR operations (`$everything`, `$export`, …: 403), and limits each
+      visitor by `CloudFront-Viewer-Address`. Superset's `/login` is limited to 10 a minute.
+      Tested locally against the running stack (2026-12-03).
+- [x] HAPI: clinical reasoning, bulk export, deletes and expunge off; `-Xmx1200m` in an 1800 MB
+      container; `server_address` set to the public site so Bundle links don't name the origin host.
+- [x] Superset: `SUTURE_SUPERSET_PUBLIC=1`, secret and admin password from SSM (compose refuses to
+      start without them), `SUTURE_BEHIND_TLS_PROXY=1` for https links and secure cookies. Images for
+      Superset and Caddy are built on the instance (every base image has arm64; checked 2026-12-03).
+- [ ] Memory budget for 4 GB: limits are HAPI 1800m, Postgres 512m, Superset 1200m, Caddy 128m, plus
+      2 GB swap. Measure with the 1,000-patient restore before go-live (needs item 6).
 
-### 5. Boot script (TODO: `deploy/boot.sh`, run from user data)
-- [ ] Install Docker + Compose, add 2 GB swap.
-- [ ] Read `latest` from S3, download `hapi.pgdump` and `suture.duckdb.zst`.
-- [ ] Start Postgres, `pg_restore` the dump (much faster than reloading bundles), unpack the
-      warehouse, start the stack.
-- [ ] Health check: `GET /fhir/metadata` 200, Superset `/health` 200, ValueSet count 0.
-- Done when terminating the instance leads to a working replacement with no manual steps.
+### 5. Boot script (`deploy/boot.sh`, run from user data)
+- [x] Install Docker, Compose and buildx (pinned by version and SHA-256), add 2 GB swap, attach the
+      Elastic IP, write the env file from `/etc/suture/config.env` and SSM.
+- [x] Read `latest` from S3, check out the repository at that commit, download `hapi.pgdump`,
+      `suture.duckdb.zst` and `SHA256SUMS`, and verify them.
+- [x] Start Postgres, `pg_restore` the dump (tested locally: 24 s for the 100-patient database),
+      refuse to go on if it holds any ValueSet, unpack the warehouse, start the stack.
+- [x] Health check: `GET /fhir/metadata` 200, Superset `/health` 200, ValueSet count 0 (otherwise
+      Caddy is stopped so nothing is public).
+- [x] Caddy's certificates are kept in the artifacts bucket (`caddy/`), so spot replacements don't
+      hit Let's Encrypt's limit of 5 identical certificates a week.
+- [x] A systemd timer runs `boot.sh refresh` every 10 minutes and restores a new build when `latest`
+      moves, so the publish workflow needs no access to the instance. `boot.sh restore <sha>`
+      restores any build by hand.
+- [ ] Done when terminating the instance leads to a working replacement with no manual steps
+      (needs AWS).
 
 ### 6. The 1,000-patient build (TODO: measure first)
 - [ ] Run `pipeline.yml` by hand with `patients=1000` and time the eCQM steps. Locally, 100
