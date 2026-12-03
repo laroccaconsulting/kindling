@@ -42,5 +42,11 @@ SUPERSET_WEBSERVER_TIMEOUT = 120
 if os.environ.get("SUTURE_SUPERSET_PUBLIC") == "1":
     AUTH_ROLE_PUBLIC = "Public"
 
+# Behind Caddy with TLS (the hosted demo, deploy/compose.prod.yaml): trust X-Forwarded-Proto/Host so
+# redirects and links use https, and only send the session cookie over https.
+if os.environ.get("SUTURE_BEHIND_TLS_PROXY") == "1":
+    ENABLE_PROXY_FIX = True
+    SESSION_COOKIE_SECURE = True
+
 TALISMAN_ENABLED = False
 WTF_CSRF_ENABLED = True

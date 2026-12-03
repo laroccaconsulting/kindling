@@ -1,0 +1,109 @@
+# The hosted demo's stack, on one t4g.medium spot instance (ADR 0004, deploy/RUNBOOK.md).
+#
+#   docker compose -f deploy/compose.prod.yaml --env-file /opt/suture/suture.env up -d
+#
+# deploy/boot.sh writes the env file (settings from user data, secrets from SSM), restores the
+# FHIR database from the build's pg_dump, unpacks the warehouse, and starts this. Don't start it
+# by hand on an empty database: HAPI would create an empty schema and pg_restore would then fail.
+#
+# Differences from stack/compose.yaml: only Caddy publishes ports (80/443, real TLS); HAPI runs
+# without clinical reasoning or bulk export and with a smaller heap (ADR 0007); Superset is
+# view-only for anonymous visitors; secrets are required, never defaulted. Memory limits add up
+# to a little under 4 GB, with a 2 GB swap file behind them.
+
+name: suture
+
+services:
+  hapi-db:
+    image: postgres:16.10-alpine
+    environment:
+      POSTGRES_DB: hapi
+      POSTGRES_USER: hapi
+      POSTGRES_PASSWORD: ${SUTURE_DB_PASSWORD:?set by deploy/boot.sh}
+    command: >-
+      postgres -c shared_buffers=128MB -c max_wal_size=1GB
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hapi -d hapi"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - hapi-db:/var/lib/postgresql/data
+      # The build being restored (hapi.pgdump), read by pg_restore in deploy/boot.sh.
+      - ${SUTURE_HOME:-/opt/suture}/build:/restore:ro
+    mem_limit: ${SUTURE_DB_MEM:-512m}
+    restart: unless-stopped
+
+  hapi:
+    image: hapiproject/hapi:v8.12.0-2
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://hapi-db:5432/hapi
+      SPRING_DATASOURCE_USERNAME: hapi
+      SPRING_DATASOURCE_PASSWORD: ${SUTURE_DB_PASSWORD:?set by deploy/boot.sh}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      HIBERNATE_DIALECT: ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect
+      SPRING_JPA_PROPERTIES_HIBERNATE_SEARCH_ENABLED: "false"
+      HAPI_FHIR_FHIR_VERSION: R4
+      # Read-only and cheap to run (ADR 0007): no CQL, no $export jobs, no deletes. Caddy also
+      # refuses writes and operations, so these are a second line.
+      HAPI_FHIR_CR_ENABLED: "false"
+      HAPI_FHIR_BULK_EXPORT_ENABLED: "false"
+      HAPI_FHIR_ALLOW_MULTIPLE_DELETE: "false"
+      HAPI_FHIR_EXPUNGE_ENABLED: "false"
+      HAPI_FHIR_DELETE_ENABLED: "false"
+      HAPI_FHIR_NARRATIVE_ENABLED: "false"
+      HAPI_FHIR_DEFAULT_PAGE_SIZE: "20"
+      HAPI_FHIR_MAX_PAGE_SIZE: "200"
+      # Links in responses (Bundle.link, Location) point at the public site, not at the origin
+      # host CloudFront talks to.
+      HAPI_FHIR_SERVER_ADDRESS: https://${SUTURE_PUBLIC_HOST:?set by deploy/boot.sh}/fhir/
+      JAVA_TOOL_OPTIONS: ${SUTURE_HAPI_JAVA_OPTS:--Xms512m -Xmx1200m -XX:+UseG1GC}
+    depends_on:
+      hapi-db:
+        condition: service_healthy
+    mem_limit: ${SUTURE_HAPI_MEM:-1800m}
+    restart: unless-stopped
+
+  superset:
+    build:
+      context: ../superset
+    image: suture/superset:prod
+    environment:
+      # From SSM, the same on every instance, so sessions survive a spot replacement.
+      SUPERSET_SECRET_KEY: ${SUTURE_SUPERSET_SECRET:?set by deploy/boot.sh from SSM}
+      SUPERSET_ADMIN_PASSWORD: ${SUTURE_SUPERSET_ADMIN_PASSWORD:?set by deploy/boot.sh from SSM}
+      SUTURE_SUPERSET_PUBLIC: "1"
+      SUTURE_BEHIND_TLS_PROXY: "1"
+      SUTURE_DUCKDB_PATH: /data/suture.duckdb
+    volumes:
+      - ${SUTURE_HOME:-/opt/suture}/warehouse:/data:ro
+      - superset-home:/app/superset_home
+    mem_limit: ${SUTURE_SUPERSET_MEM:-1200m}
+    restart: unless-stopped
+
+  caddy:
+    build:
+      context: ./caddy
+    image: suture/caddy:prod
+    environment:
+      SUTURE_ORIGIN_HOST: ${SUTURE_ORIGIN_HOST:?set by deploy/boot.sh}
+      SUTURE_SUPERSET_HOST: ${SUTURE_SUPERSET_HOST:?set by deploy/boot.sh}
+      SUTURE_ORIGIN_SECRET: ${SUTURE_ORIGIN_SECRET:?set by deploy/boot.sh from SSM}
+      SUTURE_ACME_EMAIL: ${SUTURE_ACME_EMAIL:?set by deploy/boot.sh}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates. deploy/boot.sh saves this to S3 and restores it on a new instance, so spot
+      # replacements don't run into Let's Encrypt's limit of 5 identical certificates a week.
+      - ${SUTURE_HOME:-/opt/suture}/caddy-data:/data
+    depends_on:
+      - hapi
+      - superset
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  hapi-db:
+  superset-home:

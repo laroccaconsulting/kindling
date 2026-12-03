@@ -1,0 +1,89 @@
+# Caddy on the hosted demo's instance (deploy/compose.prod.yaml). Two sites, both with real TLS
+# from Let's Encrypt:
+#
+#   SUTURE_ORIGIN_HOST    origin.suture.<domain>: CloudFront's origin for /fhir/*. The portal's
+#                         pages and /data/ come from S3; only FHIR reads reach this box.
+#   SUTURE_SUPERSET_HOST  superset.suture.<domain>: Superset, view-only for anonymous visitors.
+#
+# Only Caddy publishes ports. HAPI, Postgres and Superset are reachable on the Docker network only.
+# The local stack's portal config is stack/Caddyfile; keep the /fhir rules of the two in step.
+{
+	admin off
+	email {$SUTURE_ACME_EMAIL}
+}
+
+(headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+{$SUTURE_ORIGIN_HOST} {
+	import headers
+	encode gzip
+
+	# One route, so the rules below run in the order written. (Outside a route Caddy sorts
+	# directives itself, and `route` would run before the `respond` that rejects direct access.)
+	route {
+		# CloudFront adds this header, with a secret from SSM, to every request it sends here. Anyone
+		# reaching the instance directly is turned away, so CloudFront is the only way in.
+		@direct not header X-Suture-Origin {$SUTURE_ORIGIN_SECRET}
+		respond @direct 403
+
+		route /fhir/* {
+			@write not method GET HEAD OPTIONS
+			respond @write "The demo's FHIR server is read-only." 405
+
+			# Operations ($everything, $export, $evaluate-measure, ...) can cost a lot of memory and
+			# the portal uses none of them. Clinical reasoning and bulk export are also off in HAPI.
+			@operation path_regexp /\$
+			respond @operation "FHIR operations aren't available on the public demo server." 403
+
+			# Per visitor. CloudFront passes the visitor's address as CloudFront-Viewer-Address
+			# ("ip:port", the port differing per connection), so key on the address without the port.
+			rate_limit {
+				zone fhir {
+					match {
+						header_regexp viewer CloudFront-Viewer-Address ^(.+):[0-9]+$
+					}
+					key {re.viewer.1}
+					events {$SUTURE_FHIR_RATE:300}
+					window 1m
+				}
+			}
+
+			reverse_proxy hapi:8080
+		}
+
+		respond 404
+	}
+}
+
+{$SUTURE_SUPERSET_HOST} {
+	import headers
+	encode gzip
+
+	route {
+		rate_limit {
+			# Slow down password guessing against the admin account.
+			zone login {
+				match {
+					path /login /login/*
+				}
+				key {remote_host}
+				events 10
+				window 1m
+			}
+			# A dashboard load fires one request per chart, so this is generous.
+			zone superset {
+				key {remote_host}
+				events {$SUTURE_SUPERSET_RATE:600}
+				window 1m
+			}
+		}
+		reverse_proxy superset:8088
+	}
+}
