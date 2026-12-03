@@ -861,9 +861,16 @@ def library_results(
 
 
 def definition_order(library: dict[str, Any], names: Any) -> list[str]:
-    """Population definitions first, then the rest in the order the CQL defines them."""
+    """Population definitions first, in the order a measure applies them (Initial Population,
+    Denominator, …), then the rest in the order the CQL defines them."""
     order = re.findall(r'^define (?:function )?"([^"]+)"', cql_text(library), re.M)
-    return sorted(names, key=lambda n: (n not in POP_NAMES, order.index(n) if n in order else 999))
+    return sorted(
+        names,
+        key=lambda n: (
+            POP_NAMES.index(n) if n in POP_NAMES else len(POP_NAMES),
+            order.index(n) if n in order else 999,
+        ),
+    )
 
 
 def cmd_explain(args: argparse.Namespace) -> None:
@@ -954,14 +961,15 @@ def cmd_trace(args: argparse.Namespace) -> None:
     print(f"\nTraces in {TRACES.relative_to(ROOT)}/")
 
 
-POP_NAMES = {
+# The population definitions, in the order a measure applies them.
+POP_NAMES = [
     "Initial Population",
     "Denominator",
     "Denominator Exclusions",
     "Denominator Exceptions",
     "Numerator",
     "Numerator Exclusions",
-}
+]
 
 
 # --- cli -----------------------------------------------------------------------------------
