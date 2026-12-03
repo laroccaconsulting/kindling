@@ -62,7 +62,7 @@ services:
     profiles: [core, analytics, quality, full]
     environment: *hapi-env
     ports:
-      - "${KINDLING_HAPI_PORT:-8080}:8080"
+      - "${KINDLING_BIND:-127.0.0.1}:${KINDLING_HAPI_PORT:-8080}:8080"
     depends_on:
       hapi-db:
         condition: service_healthy
@@ -78,7 +78,7 @@ services:
       SUPERSET_ADMIN_PASSWORD: ${KINDLING_SUPERSET_ADMIN_PASSWORD:-admin}
       KINDLING_DUCKDB_PATH: /data/kindling.duckdb
     ports:
-      - "${KINDLING_SUPERSET_PORT:-8088}:8088"
+      - "${KINDLING_BIND:-127.0.0.1}:${KINDLING_SUPERSET_PORT:-8088}:8088"
     volumes:
       - ${KINDLING_DATA_DIR:-../.kindling}/warehouse:/data:ro
       - superset-home:/app/superset_home
@@ -90,7 +90,7 @@ services:
     image: caddy:2.10.2-alpine
     profiles: [core, analytics, quality, full]
     ports:
-      - "${KINDLING_PORTAL_PORT:-8000}:80"
+      - "${KINDLING_BIND:-127.0.0.1}:${KINDLING_PORTAL_PORT:-8000}:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ../portal:/srv/portal:ro
