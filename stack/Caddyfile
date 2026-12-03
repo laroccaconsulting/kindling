@@ -1,0 +1,28 @@
+# Kindling portal: static pages and build data, with the FHIR server behind /fhir on the same
+# origin. The same config fronts the hosted demo, so /fhir is read-only here too; write to HAPI
+# directly on :8080 when loading data.
+{
+	admin off
+}
+
+:80 {
+	encode gzip
+
+	handle /fhir/* {
+		@write not method GET HEAD OPTIONS
+		respond @write "The portal's FHIR endpoint is read-only." 405
+		reverse_proxy {$KINDLING_FHIR_UPSTREAM:hapi:8080}
+	}
+
+	# Build output from `kindling portal`.
+	handle_path /data/* {
+		root * /srv/data
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	handle {
+		root * /srv/portal
+		file_server
+	}
+}

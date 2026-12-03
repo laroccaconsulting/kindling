@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kindling</title>
+  <meta name="description" content="Open-source healthcare tools, wired together: Synthea, HAPI FHIR, SQL on FHIR, Tuva, CQL and Superset on one synthetic population.">
+  <link rel="stylesheet" href="assets/kindling.css">
+</head>
+<body>
+<main>
+  <h1>One synthetic population, every layer of the stack</h1>
+  <p class="lede">
+    Kindling wires open-source healthcare tools together. The same patients flow from Synthea into
+    a FHIR server, get flattened with SQL on FHIR, modeled by Tuva, measured with CQL and charted in
+    Superset. Follow them through each step below, or pick a patient and see them at every layer.
+  </p>
+  <div class="toolbar">
+    <a class="button" href="patients.html">Browse patients</a>
+    <a class="button" href="measures.html">Compare quality measures</a>
+    <a class="button" href="dashboards.html">Open the dashboards</a>
+  </div>
+  <div id="stages" class="stack"></div>
+</main>
+<script type="module">
+  import { shell, data, fhirCount, fmt, esc } from "./assets/app.js";
+
+  const build = await shell({ page: "index.html" });
+  const measures = await data("measures.json").catch(() => null);
+  const s = build?.settings || {};
+  const tables = (list) =>
+    (list || []).slice(0, 8).map((t) => `<code>${esc(t.table)}</code> ${fmt(t.rows)}`).join(" · ");
+
+  const STAGE_TEXT = {
+    synthea: {
+      title: "Synthea generates patients",
+      body: `Synthea simulates realistic lives: conditions, visits, labs, medications and claims, written as
+        FHIR transaction bundles.` + (build ? ` This build: <strong>${fmt(s.patients)}</strong> living patients,
+        seed ${esc(s.seed)}, ${esc(s.state)}, reference date ${esc(s.reference_date)}.` : ""),
+      links: [["How it's run", "https://laroccaconsulting.github.io/kindling/guides/zero-to-dashboard/"]],
+    },
+    fhir: {
+      title: "HAPI FHIR stores and serves them",
+      body: "The bundles are loaded into HAPI FHIR, an open-source FHIR R4 server, then read back with Bulk Data $export. The counts below are live from the server.",
+      live: ["Patient", "Encounter", "Condition", "Observation", "MedicationRequest", "ExplanationOfBenefit"],
+      links: [["FHIR API", "fhir/metadata"], ["A patient, live", "patients.html"]],
+    },
+    sof: {
+      title: "SQL on FHIR flattens them",
+      body: "SQL on FHIR v2 ViewDefinitions turn nested FHIR resources into flat tables in DuckDB, one row per resource (or per repeating element).",
+      extra: () => (build?.sof ? `<p class="small">${tables(build.sof)}</p>` : ""),
+      links: [["SQL on FHIR, explained", "https://laroccaconsulting.github.io/kindling/concepts/sql-on-fhir/"]],
+    },
+    tuva: {
+      title: "Tuva models them",
+      body: "Kindling's dbt connector maps the flat tables into Tuva's input layer. Tuva builds its core data model, claims and clinical marts, and its own quality measures in SQL.",
+      extra: () => (build?.tuva ? `<p class="small">${tables(build.tuva)}</p>` : ""),
+      links: [["From Synthea to Tuva", "https://laroccaconsulting.github.io/kindling/concepts/synthea-to-tuva/"]],
+    },
+    cql: {
+      title: "CQL measures them",
+      body: "CMS electronic clinical quality measures, written in CQL, run on HAPI's clinical-reasoning engine. Where Tuva implements the same measure in SQL, the two are compared patient by patient.",
+      extra: () =>
+        measures?.cql?.length
+          ? `<p class="small">${measures.cql.map((m) => `<a href="measure.html?id=${esc(m.key)}">${esc(m.key)}</a> ${esc(m.title)}`).join(" · ")}</p>`
+          : "",
+      links: [["Measures", "measures.html"], ["Your first eCQM", "https://laroccaconsulting.github.io/kindling/guides/first-ecqm/"]],
+    },
+    superset: {
+      title: "Superset charts them",
+      body: "Apache Superset reads the Tuva marts straight from DuckDB. Its dashboards are kept as code in the repository.",
+      links: [["Dashboards", "dashboards.html"]],
+    },
+  };
+
+  const html = Object.entries(STAGE_TEXT)
+    .map(([id, t], i) => {
+      const live = t.live
+        ? `<div class="stats" data-live="${t.live.join(",")}">${t.live
+            .map((type) => `<div><div class="stat" data-type="${type}">…</div><div class="stat-label">${type}</div></div>`)
+            .join("")}</div>`
+        : "";
+      return `<section class="section card stage-card" id="${id}">
+        <h3><span class="step-no">${i + 1}</span>${t.title}</h3>
+        <p>${t.body}</p>${live}${t.extra ? t.extra() : ""}
+        <div class="links">${t.links.map(([l, h]) => `<a href="${h}">${l}</a>`).join("")}</div>
+      </section>`;
+    })
+    .join("");
+  document.getElementById("stages").innerHTML = html;
+
+  for (const el of document.querySelectorAll("[data-type]")) {
+    fhirCount(el.dataset.type)
+      .then((n) => (el.textContent = fmt(n)))
+      .catch(() => (el.textContent = "–"));
+  }
+</script>
+</body>
+</html>

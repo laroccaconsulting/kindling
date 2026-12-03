@@ -1,6 +1,7 @@
 # 0004: Host the reference implementation on AWS for $10–20/month
 
-**Status:** Accepted (2026-09-25). The AWS account will be provided when Phase 4 starts.
+**Status:** Accepted (2026-09-25). Live single-patient `$evaluate-measure` is superseded by
+[ADR 0007](0007-portal.md): measures are precomputed in CI. The AWS account will be provided when Phase 4 starts.
 
 ## Context
 The public reference implementation must cost **no more than $10–20/month** on AWS.

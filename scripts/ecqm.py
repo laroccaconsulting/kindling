@@ -7,6 +7,7 @@
     uv run python scripts/ecqm.py prepare               # make Synthea data visible to QI-Core CQL
     uv run python scripts/ecqm.py evaluate              # $evaluate-measure over the population
     uv run python scripts/ecqm.py explain CMS165 <patient-id>
+    uv run python scripts/ecqm.py trace                 # explain everyone in the Initial Population
 
 Measures and their upstream sources are listed in content/ecqm.yaml. The walkthrough is
 docs/guides/first-ecqm.md. Everything downloaded or produced goes under .kindling/ecqm/.
@@ -42,6 +43,7 @@ SOURCES = DATA / "sources"
 MEASURES = DATA / "measures"
 VALUESETS = DATA / "valuesets"
 REPORTS = DATA / "reports"
+TRACES = DATA / "traces"
 
 US_CORE = "http://hl7.org/fhir/us/core/StructureDefinition/"
 # Marks what `prepare` changed, so it can be found (and undone) later.
@@ -827,17 +829,14 @@ def summarize(param: dict[str, Any]) -> str:
     return json.dumps(param)[:80]
 
 
-def cmd_explain(args: argparse.Namespace) -> None:
-    m = manifest()
-    selected(m, [args.measure])
-    bundle = measure_bundle(args.measure)
-    library = main_library(bundle)
-    start = args.period_start or m["measurement_period"]["start"]
-    end = args.period_end or m["measurement_period"]["end"]
+def library_results(
+    c: httpx.Client, library: dict[str, Any], patient: str, start: str, end: str
+) -> dict[str, list[dict[str, Any]]]:
+    """Every definition in `library` evaluated for one patient (Library/$evaluate), by name."""
     body = {
         "resourceType": "Parameters",
         "parameter": [
-            {"name": "subject", "valueString": f"Patient/{args.patient}"},
+            {"name": "subject", "valueString": f"Patient/{patient}"},
             {
                 "name": "parameters",
                 "resource": {
@@ -852,19 +851,34 @@ def cmd_explain(args: argparse.Namespace) -> None:
             },
         ],
     }
-    with fhir_client(args.fhir_url) as c:
-        r = c.post(f"Library/{library['id']}/$evaluate", json=body)
+    r = c.post(f"Library/{library['id']}/$evaluate", json=body)
     if r.status_code != 200:
         raise EcqmError(f"Library/$evaluate failed ({r.status_code}): {outcome(r)}")
-    results: dict[str, list[str]] = {}
+    results: dict[str, list[dict[str, Any]]] = {}
     for p in r.json().get("parameter", []):
-        results.setdefault(p["name"], []).append(summarize(p))
-    order = [n for n in re.findall(r'^define (?:function )?"([^"]+)"', cql_text(library), re.M)]
+        results.setdefault(p["name"], []).append(p)
+    return results
+
+
+def definition_order(library: dict[str, Any], names: Any) -> list[str]:
+    """Population definitions first, then the rest in the order the CQL defines them."""
+    order = re.findall(r'^define (?:function )?"([^"]+)"', cql_text(library), re.M)
+    return sorted(names, key=lambda n: (n not in POP_NAMES, order.index(n) if n in order else 999))
+
+
+def cmd_explain(args: argparse.Namespace) -> None:
+    m = manifest()
+    selected(m, [args.measure])
+    library = main_library(measure_bundle(args.measure))
+    start = args.period_start or m["measurement_period"]["start"]
+    end = args.period_end or m["measurement_period"]["end"]
+    with fhir_client(args.fhir_url) as c:
+        results = library_results(c, library, args.patient, start, end)
     print(f"{args.measure} for Patient/{args.patient}, Measurement Period {start} to {end}\n")
-    for name in sorted(results, key=lambda n: (n not in POP_NAMES, order.index(n) if n in order else 999)):
+    for name in definition_order(library, results):
         if name.startswith("SDE") and not args.all:
             continue
-        values = results[name]
+        values = [summarize(p) for p in results[name]]
         shown = (
             values[0]
             if len(values) == 1
@@ -872,6 +886,72 @@ def cmd_explain(args: argparse.Namespace) -> None:
         )
         mark = "▶" if name in POP_NAMES else " "
         print(f"{mark} {name[:60]:60} {shown}")
+
+
+def trace(library: dict[str, Any], results: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """`explain` as data: each definition's result, with the resources it refers to."""
+    out = []
+    for name in definition_order(library, results):
+        if name.startswith("SDE"):
+            continue
+        params = results[name]
+        refs = [
+            f"{p['resource']['resourceType']}/{p['resource'].get('id', '')}"
+            for p in params
+            if "resource" in p
+        ]
+        out.append(
+            {
+                "name": name,
+                "population": name in POP_NAMES,
+                "values": [summarize(p) for p in params],
+                "refs": refs,
+            }
+        )
+    return out
+
+
+def cmd_trace(args: argparse.Namespace) -> None:
+    """Explain every patient in each measure's Initial Population, for the portal's patient pages.
+
+    Traces hold each CQL definition's result and the ids of the patient's own resources it used:
+    no value set content, so they're safe to publish (unlike the expanded value sets themselves).
+    """
+    m = manifest()
+    for key in selected(m, args.measures):
+        report_path = REPORTS / f"{key}.json"
+        if not report_path.exists():
+            raise EcqmError(f"{report_path} is missing; run `ecqm.py evaluate` first")
+        report = json.loads(report_path.read_text())
+        start, end = report["period"]["start"], report["period"]["end"]
+        library = main_library(measure_bundle(key))
+        pids = report["patients"].get("initial-population", [])
+        out = TRACES / key
+        out.mkdir(parents=True, exist_ok=True)
+        print(f"{key}: tracing {len(pids)} patients in the Initial Population…", flush=True)
+        t = time.time()
+        failed = 0
+        with fhir_client(args.fhir_url) as c:
+            for i, pid in enumerate(pids, 1):
+                try:
+                    results = library_results(c, library, pid, start, end)
+                except (EcqmError, httpx.HTTPError) as exc:
+                    failed += 1
+                    print(f"  ! Patient/{pid}: {str(exc)[:150]}")
+                    continue
+                doc = {
+                    "measure": key,
+                    "patient": pid,
+                    "period": report["period"],
+                    "library": library["url"],
+                    "definitions": trace(library, results),
+                }
+                (out / f"{pid}.json").write_text(json.dumps(doc, indent=1) + "\n")
+                if i % 25 == 0 or i == len(pids):
+                    print(f"  {i}/{len(pids)} patients ({time.time() - t:.0f}s)", flush=True)
+        if failed:
+            raise EcqmError(f"{key}: {failed} of {len(pids)} traces failed")
+    print(f"\nTraces in {TRACES.relative_to(ROOT)}/")
 
 
 POP_NAMES = {
@@ -935,6 +1015,10 @@ def main(argv: list[str] | None = None) -> int:
         sp.add_argument("--period-start", help="Override the Measurement Period start (YYYY-MM-DD)")
         sp.add_argument("--period-end", help="Override the Measurement Period end (YYYY-MM-DD)")
 
+    with_measures(
+        sub.add_parser("trace", help="Explain every patient in the Initial Population (for the portal)")
+    )
+
     args = parser.parse_args(argv)
     handlers = {
         "fetch": cmd_fetch,
@@ -944,6 +1028,7 @@ def main(argv: list[str] | None = None) -> int:
         "prepare": cmd_prepare,
         "evaluate": cmd_evaluate,
         "explain": cmd_explain,
+        "trace": cmd_trace,
     }
     try:
         handlers[args.cmd](args)

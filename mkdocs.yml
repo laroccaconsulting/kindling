@@ -55,3 +55,4 @@ nav:
       - decisions/0004-low-cost-aws-hosting.md
       - decisions/0005-governance.md
       - decisions/0006-sql-on-fhir-to-tuva.md
+      - decisions/0007-portal.md

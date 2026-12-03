@@ -84,6 +84,21 @@ services:
       - superset-home:/app/superset_home
     mem_limit: ${KINDLING_SUPERSET_MEM:-1500m}
 
+  # The portal: one site around every component (docs/decisions/0007-portal.md). Static pages,
+  # the data `kindling portal` builds, and a read-only proxy to HAPI at /fhir.
+  portal:
+    image: caddy:2.10.2-alpine
+    profiles: [core, analytics, quality, full]
+    ports:
+      - "${KINDLING_PORTAL_PORT:-8000}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../portal:/srv/portal:ro
+      - ${KINDLING_DATA_DIR:-../.kindling}/portal:/srv/data:ro
+    depends_on:
+      - hapi
+    mem_limit: 64m
+
 volumes:
   hapi-db:
   superset-home:

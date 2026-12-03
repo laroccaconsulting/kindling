@@ -53,6 +53,7 @@ what to do about them: [`docs/faq.md`](docs/faq.md).
 | `stack/` | Docker Compose profiles and the certified version matrix |
 | `content/` | Manifests of the CQL measure content Kindling runs (pointers to upstream, not copies) |
 | `scripts/` | `ecqm.py` (fetch, expand, load, test and evaluate eCQMs) and maintenance scripts |
+| `portal/` | The portal: one site around every component, served on http://localhost:8000 ([ADR 0007](docs/decisions/0007-portal.md)) |
 | `superset/` | Slim Superset image and dashboards as code |
 | `docs/` | MkDocs site: walkthroughs, concepts, landscape, plan and ADRs |
 | `.github/workflows/` | CI, the end-to-end pipeline (every push to main and every PR), and docs publishing |
