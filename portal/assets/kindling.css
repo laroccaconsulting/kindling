@@ -142,8 +142,58 @@ details > :not(summary) { margin: 0 14px 14px; }
 .frame { width: 100%; height: calc(100vh - 200px); min-height: 520px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .empty { padding: 28px; text-align: center; color: var(--muted); }
 
+/* Sortable table headers (patients) */
+th button.sort { all: unset; cursor: pointer; font: inherit; font-weight: 600; color: var(--text); }
+th button.sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+th[aria-sort="ascending"] button.sort::after { content: " ▲"; font-size: 0.7em; color: var(--accent); }
+th[aria-sort="descending"] button.sort::after { content: " ▼"; font-size: 0.7em; color: var(--accent); }
+
+/* Patient page */
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0 12px; font-size: 0.9rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; word-break: break-word; }
+.grid.counts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+a.card.count { color: var(--text); padding: 10px 12px; }
+a.card.count:hover { border-color: var(--accent); text-decoration: none; }
+.section > details + details { margin-top: 8px; }
+details > .table-wrap { margin: 0 14px 14px; max-height: 440px; overflow: auto; }
+.measure-card + .measure-card { margin-top: 12px; }
+.measure-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.measure-head h3 { margin: 0; }
+.pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.measure-body.paired, .measure-row { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; align-items: start; }
+.measure-body .trace { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.tuva-side { background: var(--surface-2); border-radius: var(--radius); padding: 12px 14px; font-size: 0.9rem; }
+.tuva-side h4 { margin: 0 0 6px; }
+.tuva-side p { margin: 6px 0 0; }
+
+/* SQL on FHIR: how a table is made */
+details.view { margin: 0 14px 12px; background: var(--surface-2); }
+details.view > summary { font-weight: 600; font-size: 0.88rem; color: var(--accent); }
+details.view > p { margin-top: 0; }
+details.view > .table-wrap { margin: 0 14px 10px; }
+details.view tr.shown td { background: var(--accent-soft); }
+details.view .raw { background: var(--surface); }
+code.fhirpath { background: none; padding: 0; word-break: break-word; }
+
+/* Measure page */
+.pop-row + .pop-row { margin-top: 14px; }
+.pop-label { display: flex; justify-content: space-between; gap: 12px; font-size: 0.92rem; }
+.pop-row details { border: 0; background: none; margin-top: 4px; }
+.pop-row details > summary { padding: 2px 0; font-weight: 400; color: var(--accent); }
+.pop-row details > :not(summary) { margin: 4px 0 0; }
+.compare + h3, .compare + .compare { margin-top: 12px; }
+.compare .card h4 { margin: 0 0 8px; display: flex; gap: 8px; align-items: center; }
+.people { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; columns: 2 160px; column-gap: 16px; }
+.people li { break-inside: avoid; padding: 1px 0; }
+.notes { padding-left: 20px; }
+.notes li + li { margin-top: 6px; }
+
 @media (max-width: 640px) {
   .trace li { grid-template-columns: 1fr; gap: 2px; }
+  .measure-body.paired, .measure-row { grid-template-columns: 1fr; }
+  .stats { gap: 16px; }
+  .frame { height: 70vh; min-height: 420px; }
   .build { display: none; }
   h1 { font-size: 1.4rem; }
 }

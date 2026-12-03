@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboards · Kindling</title>
+  <meta name="description" content="Apache Superset dashboards over the Tuva marts, kept as code in the Kindling repository.">
+  <link rel="stylesheet" href="assets/kindling.css">
+</head>
+<body>
+<main>
+  <h1>Dashboards</h1>
+  <p class="lede">
+    Apache Superset reads the Tuva marts straight from DuckDB. The dashboards, charts and datasets are kept as
+    code in the repository (<code>superset/assets</code>), so every build gets the same ones.
+  </p>
+  <div id="content"></div>
+</main>
+<script type="module">
+  import { shell, data, esc, supersetUrl } from "./assets/app.js";
+
+  await shell({ page: "dashboards.html", stage: "superset" });
+  const config = await data("config.json").catch(() => ({}));
+  const base = supersetUrl(config);
+  const dash = `${base}/superset/dashboard/kindling-overview/`;
+  const local = !config?.superset_url;
+
+  document.getElementById("content").innerHTML = `
+    <div class="toolbar">
+      <a class="button" href="${esc(dash)}" target="_blank" rel="noopener">Open in Superset ↗</a>
+      <span class="muted small">${
+        local
+          ? "Superset runs on its own port. If the frame asks you to sign in, do it once (admin / admin locally), or start Superset with <code>KINDLING_SUPERSET_PUBLIC=1</code> for anonymous viewing. It needs <code>kindling up --profile analytics</code>."
+          : "Population overview, read-only."
+      }</span>
+    </div>
+    <iframe class="frame" title="Kindling population overview (Superset)" src="${esc(dash)}?standalone=2" loading="lazy"></iframe>`;
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patients · Kindling</title>
+  <meta name="description" content="Every synthetic patient in this Kindling build, with the quality measures each one reached.">
+  <link rel="stylesheet" href="assets/kindling.css">
+</head>
+<body>
+<main>
+  <h1>Patients</h1>
+  <p class="lede">
+    Every patient Synthea generated for this build. Pick one to follow them through each layer: their FHIR
+    resources, the same data flattened and modeled, and why each quality measure counted them, or didn't.
+  </p>
+  <div id="content"><p class="muted">Loading…</p></div>
+</main>
+<script type="module">
+  import { shell, data, fhir, esc, fmt, popPill, notice, NO_BUILD } from "./assets/app.js";
+
+  await shell({ page: "patients.html", stage: "fhir" });
+  const root = document.getElementById("content");
+  const patients = await data("patients.json").catch(() => null);
+
+  if (patients) {
+    renderTable(patients);
+  } else {
+    renderFallback();
+  }
+
+  function renderTable(rows) {
+    const measures = [...new Set(rows.flatMap((p) => Object.keys(p.cql || {})))];
+    const cols = [
+      { key: "name", label: "Name" },
+      { key: "sex", label: "Sex" },
+      { key: "age", label: "Age", num: true },
+      { key: "city", label: "City" },
+      { key: "encounters", label: "Encounters", num: true },
+      { key: "conditions", label: "Conditions", num: true },
+      { key: "paid", label: "Paid", num: true },
+      ...measures.map((m) => ({ key: m, label: m, cql: true })),
+    ];
+    // Sorting a measure column orders patients by how far they got in it.
+    const RANK = ["numerator", "denominator-exclusion", "denominator-exception", "denominator", "initial-population"];
+    const value = (p, c) => (c.cql ? RANK.length - RANK.indexOf(p.cql[c.key] ?? "") : p[c.key]);
+    let sort = { key: "name", dir: 1 };
+    let query = "";
+
+    root.innerHTML = `
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Search by name, city or id" aria-label="Search patients">
+        <span class="muted small" id="count"></span>
+      </div>
+      <div class="table-wrap"><table id="t">
+        <thead><tr>${cols
+          .map(
+            (c) =>
+              `<th class="${c.num ? "num" : ""}" aria-sort="none"><button type="button" class="sort" data-key="${esc(c.key)}"${c.cql ? ` title="CQL measure ${esc(c.key)}: the furthest population reached"` : ""}>${esc(c.label)}</button></th>`,
+          )
+          .join("")}</tr></thead>
+        <tbody></tbody>
+      </table></div>
+      ${measures.length ? "" : `<p class="muted small">No eCQM results in this build, so there are no measure columns.</p>`}`;
+
+    const tbody = root.querySelector("tbody");
+    const count = root.querySelector("#count");
+
+    function draw() {
+      const q = query.toLowerCase();
+      const shown = rows
+        .filter((p) => !q || [p.name, p.city, p.id].some((v) => String(v ?? "").toLowerCase().includes(q)))
+        .sort((a, b) => {
+          const c = cols.find((x) => x.key === sort.key);
+          const [x, y] = [value(a, c), value(b, c)];
+          if (x === y) return a.name.localeCompare(b.name);
+          if (x === null || x === undefined) return 1;
+          if (y === null || y === undefined) return -1;
+          return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * sort.dir;
+        });
+      tbody.innerHTML = shown
+        .map(
+          (p) => `<tr>
+            <td><a href="patient.html?id=${encodeURIComponent(p.id)}">${esc(p.name)}</a>${p.death_date ? ` <span class="muted small" title="Died ${esc(p.death_date)}">†</span>` : ""}</td>
+            <td>${esc(p.sex)}</td>
+            <td class="num">${fmt(p.age)}</td>
+            <td>${esc(p.city)}</td>
+            <td class="num">${fmt(p.encounters)}</td>
+            <td class="num">${fmt(p.conditions)}</td>
+            <td class="num">${p.paid === null ? "–" : "$" + fmt(p.paid)}</td>
+            ${measures.map((m) => `<td>${popPill(p.cql[m])}</td>`).join("")}
+          </tr>`,
+        )
+        .join("") || `<tr><td colspan="${cols.length}" class="empty">No patients match “${esc(query)}”.</td></tr>`;
+      count.textContent = `${fmt(shown.length)} of ${fmt(rows.length)} patients`;
+      for (const th of root.querySelectorAll("th")) {
+        const on = th.querySelector("button").dataset.key === sort.key;
+        th.setAttribute("aria-sort", on ? (sort.dir > 0 ? "ascending" : "descending") : "none");
+      }
+    }
+
+    root.querySelector("#q").addEventListener("input", (e) => {
+      query = e.target.value.trim();
+      draw();
+    });
+    root.querySelector("thead").addEventListener("click", (e) => {
+      const b = e.target.closest("button.sort");
+      if (!b) return;
+      const c = cols.find((x) => x.key === b.dataset.key);
+      // Numbers and measures sort high-to-low first; text sorts A to Z.
+      sort = sort.key === c.key ? { key: c.key, dir: -sort.dir } : { key: c.key, dir: c.num || c.cql ? -1 : 1 };
+      draw();
+    });
+    draw();
+  }
+
+  // Without build data, list patients straight from the FHIR server.
+  async function renderFallback() {
+    root.innerHTML = NO_BUILD + '<p class="muted">Meanwhile, here are the first patients on the FHIR server, live:</p><div id="live"></div>';
+    const live = root.querySelector("#live");
+    try {
+      const bundle = await fhir("Patient?_count=50&_elements=name,gender,birthDate");
+      const rows = (bundle.entry || []).map((e) => e.resource);
+      if (!rows.length) {
+        live.innerHTML = '<div class="empty">The FHIR server has no patients. Load some with <code>uv run kindling run</code>.</div>';
+        return;
+      }
+      const name = (r) => {
+        const n = (r.name || [])[0] || {};
+        return [...(n.given || []), n.family].filter(Boolean).join(" ").replace(/\d+/g, "") || r.id;
+      };
+      live.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Sex</th><th>Born</th></tr></thead>
+        <tbody>${rows
+          .map(
+            (r) => `<tr><td><a href="patient.html?id=${encodeURIComponent(r.id)}">${esc(name(r))}</a></td>
+              <td>${esc(r.gender)}</td><td>${esc(r.birthDate)}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`;
+    } catch (err) {
+      live.innerHTML = notice(`The FHIR server isn't reachable either: ${esc(err.message)}`);
+    }
+  }
+</script>
+</body>
+</html>

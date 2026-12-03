@@ -145,3 +145,42 @@ export function table({ columns, rows }, cell) {
     .join("");
   return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
+
+// eCQM population codes, in the order a measure applies them, with short labels for pills.
+export const POPULATIONS = [
+  { code: "initial-population", label: "Initial population", short: "In IP", tone: "" },
+  { code: "denominator", label: "Denominator", short: "Denominator", tone: "accent" },
+  { code: "denominator-exclusion", label: "Denominator exclusion", short: "Excluded", tone: "warn" },
+  { code: "denominator-exception", label: "Denominator exception", short: "Exception", tone: "warn" },
+  { code: "numerator", label: "Numerator", short: "Numerator", tone: "good" },
+  { code: "numerator-exclusion", label: "Numerator exclusion", short: "Num. excluded", tone: "warn" },
+];
+
+/** A pill for the furthest population a patient reached in a measure (or a dash if none). */
+export function popPill(code) {
+  const p = POPULATIONS.find((x) => x.code === code);
+  if (!p) return '<span class="muted" title="Not in the measure">–</span>';
+  return `<span class="pill ${p.tone}" title="${esc(p.label)}">${esc(p.short)}</span>`;
+}
+
+/** A notice block. `kind` is "" (warning) or "info". */
+export function notice(html, kind = "") {
+  return `<p class="notice ${kind}">${html}</p>`;
+}
+
+export const NO_BUILD = notice(
+  "This page needs the portal's build data, which hasn't been built yet. Run <code>uv run kindling portal</code> after <code>uv run kindling run</code>.",
+);
+export const NO_ECQM = notice(
+  'There are no eCQM results in this build. Measuring with CQL needs value sets from VSAC, which take a free UMLS key: see <a href="https://laroccaconsulting.github.io/kindling/guides/first-ecqm/">Your first eCQM</a>, then re-run <code>kindling portal</code>.',
+  "info",
+);
+
+/** FHIR resource type of a SQL-on-FHIR table: `fhir.medication_request` → `MedicationRequest`. */
+export function resourceType(table) {
+  return table
+    .replace(/^fhir\./, "")
+    .split("_")
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join("");
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Measures · Kindling</title>
+  <meta name="description" content="CMS eCQMs run with CQL, side by side with Tuva's SQL quality measures.">
+  <link rel="stylesheet" href="assets/kindling.css">
+</head>
+<body>
+<main>
+  <h1>Quality measures</h1>
+  <p class="lede" id="lede">
+    The same population, measured two ways: CMS electronic clinical quality measures written in CQL and run on
+    HAPI FHIR, and Tuva's quality measures written in SQL over the warehouse. Where both implement the same
+    measure, they're shown side by side.
+  </p>
+  <div id="content"><p class="muted">Loading…</p></div>
+</main>
+<script type="module">
+  import { shell, data, esc, fmt, pct, NO_BUILD, NO_ECQM } from "./assets/app.js";
+
+  await shell({ page: "measures.html", stage: "cql" });
+  const root = document.getElementById("content");
+  const m = await data("measures.json").catch(() => null);
+
+  if (!m) {
+    root.innerHTML = NO_BUILD;
+  } else {
+    const paired = new Set(m.cql.map((c) => c.tuva?.measure_id).filter(Boolean));
+    const rest = m.tuva.filter((t) => !paired.has(t.measure_id));
+    const period = m.period ? `Measurement Period ${esc(m.period.start)} to ${esc(m.period.end)}.` : "";
+    root.innerHTML = `
+      <section class="section" style="margin-top:0">
+        <div class="section-head"><h2>CQL eCQMs</h2><span class="muted small">${period}</span></div>
+        ${m.cql.length ? `<div class="stack">${m.cql.map(card).join("")}</div>` : NO_ECQM}
+      </section>
+      <section class="section">
+        <div class="section-head"><h2>${m.cql.length ? "Tuva's other measures" : "Tuva's measures"}</h2>
+          <span class="muted small">SQL over claims and clinical data, per patient</span></div>
+        ${rest.length ? tuvaTable(rest) : '<div class="empty">No Tuva quality measures in this build.</div>'}
+      </section>`;
+  }
+
+  function card(c) {
+    const n = c.counts || {};
+    const ip = n["initial-population"] || 0;
+    const stats = [
+      ["Initial population", n["initial-population"]],
+      ["Denominator", n["denominator"]],
+      ["Exclusions", (n["denominator-exclusion"] || 0) + (n["denominator-exception"] || 0)],
+      ["Numerator", n["numerator"]],
+    ];
+    const t = c.tuva;
+    return `<article class="card measure-row">
+      <div>
+        <h3><a href="measure.html?id=${encodeURIComponent(c.key)}">${esc(c.key)}</a> ${esc(c.title)}</h3>
+        <p class="muted small">CQL eCQM, version ${esc(c.version)}</p>
+        <div class="stats">${stats.map(([l, v]) => `<div><div class="stat">${fmt(v ?? 0)}</div><div class="stat-label">${l}</div></div>`).join("")}
+          <div><div class="stat">${pct(c.score)}</div><div class="stat-label">Score</div></div></div>
+        <div class="bar" title="Numerator out of the initial population"><span style="width:${ip ? (100 * (n.numerator || 0)) / ip : 0}%"></span></div>
+      </div>
+      ${t ? `<aside class="tuva-side">
+        <h4>Tuva <code>${esc(t.measure_id)}</code></h4>
+        <dl class="facts"><dt>Denominator</dt><dd>${fmt(t.denominator)}</dd><dt>Numerator</dt><dd>${fmt(t.numerator)}</dd>
+          <dt>Exclusions</dt><dd>${fmt(t.exclusions)}</dd><dt>Rate</dt><dd>${pct(t.rate)}</dd></dl>
+        <a class="small" href="measure.html?id=${encodeURIComponent(c.key)}#compare">Compare patient by patient →</a>
+      </aside>` : `<aside class="tuva-side muted small">Tuva doesn't implement this measure.</aside>`}
+    </article>`;
+  }
+
+  function tuvaTable(rows) {
+    return `<div class="table-wrap"><table><thead><tr><th>Measure</th><th class="num">Denominator</th>
+      <th class="num">Numerator</th><th class="num">Exclusions</th><th class="num">Rate</th></tr></thead>
+      <tbody>${rows
+        .map((t) => `<tr><td><code>${esc(t.measure_id)}</code> ${esc(t.name)}</td><td class="num">${fmt(t.denominator)}</td>
+          <td class="num">${fmt(t.numerator)}</td><td class="num">${fmt(t.exclusions)}</td><td class="num">${pct(t.rate)}</td></tr>`)
+        .join("")}</tbody></table></div>`;
+  }
+</script>
+</body>
+</html>

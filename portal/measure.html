@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Measure · Kindling</title>
+  <meta name="description" content="One CQL quality measure: its populations, its CQL, and how it compares with Tuva.">
+  <link rel="stylesheet" href="assets/kindling.css">
+</head>
+<body>
+<main id="content"><p class="muted">Loading…</p></main>
+<script type="module">
+  import { shell, data, esc, fmt, pct, param, POPULATIONS, notice, NO_BUILD, NO_ECQM } from "./assets/app.js";
+
+  const build = await shell({ page: "measures.html", stage: "cql" });
+  const root = document.getElementById("content");
+  const id = param("id");
+  const back = '<p class="small"><a href="measures.html">← All measures</a></p>';
+
+  if (!build) {
+    root.innerHTML = `${back}<h1>Measure</h1>${NO_BUILD}`;
+  } else if (!id) {
+    root.innerHTML = `${back}<h1>Measure</h1>${notice('No measure chosen. <a href="measures.html">Pick one from the list.</a>', "info")}`;
+  } else {
+    // Only measures with CQL results have a page of their own; measures.json says which.
+    const list = await data("measures.json").catch(() => ({ cql: [] }));
+    const known = list.cql.some((c) => c.key === id);
+    const [m, patients] = await Promise.all([
+      known ? data(`measures/${encodeURIComponent(id)}.json`).catch(() => null) : null,
+      known ? data("patients.json").catch(() => []) : [],
+    ]);
+    if (!m) {
+      root.innerHTML = `${back}<h1>${esc(id)}</h1>${notice(`There are no CQL results for <code>${esc(id)}</code> in this build.`)}${NO_ECQM}`;
+    } else {
+      render(m, new Map(patients.map((p) => [p.id, p])));
+    }
+  }
+
+  function who(ids, names) {
+    if (!ids?.length) return '<p class="muted small">None.</p>';
+    return `<ul class="people">${ids
+      .map((pid) => {
+        const p = names.get(pid);
+        const label = p ? `${esc(p.name)} <span class="muted">${fmt(p.age)}${p.death_date ? ", †" : ""}</span>` : `<code>${esc(pid.slice(0, 8))}…</code>`;
+        return `<li><a href="patient.html?id=${encodeURIComponent(pid)}">${label}</a></li>`;
+      })
+      .join("")}</ul>`;
+  }
+
+  function render(m, names) {
+    const counts = m.counts || {};
+    const ip = counts["initial-population"] || 0;
+    const pops = POPULATIONS.filter((p) => p.code in counts || m.populations?.[p.code]);
+    const bars = pops
+      .map((p) => {
+        const n = counts[p.code] || 0;
+        const ids = m.populations?.[p.code] || [];
+        const unit = ids.length && ids.length !== n ? ` <span class="muted small">(${fmt(ids.length)} patients)</span>` : "";
+        return `<div class="pop-row">
+          <div class="pop-label"><span>${esc(p.label)}</span><strong>${fmt(n)}${unit}</strong></div>
+          <div class="bar"><span style="width:${ip ? (100 * n) / ip : 0}%"></span></div>
+          ${ids.length ? `<details><summary class="small">Patients</summary>${who(ids, names)}</details>` : ""}
+        </div>`;
+      })
+      .join("");
+
+    const t = m.tuva;
+    const c = m.comparison;
+    const compare = c
+      ? `<section class="section" id="compare">
+          <div class="section-head"><h2>CQL vs. Tuva <code>${esc(t.measure_id)}</code></h2>
+            <span class="muted small">patients each implementation counts</span></div>
+          <div class="compare">
+            <div class="card"><div class="stat">${fmt(counts.denominator)}</div><div class="stat-label">CQL denominator (${esc(m.key)})</div></div>
+            <div class="card"><div class="stat">${fmt(t.denominator)}</div><div class="stat-label">Tuva denominator (${esc(t.measure_id)})</div></div>
+            <div class="card"><div class="stat">${pct(m.score)} / ${pct(t.rate)}</div><div class="stat-label">Score, CQL / Tuva</div></div>
+          </div>
+          ${["denominator", "numerator"]
+            .map((code) => {
+              const g = c[code];
+              const col = (title, ids, tone) =>
+                `<div class="card"><h4><span class="pill ${tone}">${fmt(ids.length)}</span> ${title}</h4>${who(ids, names)}</div>`;
+              return `<h3>${code === "denominator" ? "Denominator" : "Numerator"}</h3>
+                <div class="compare">${col("Only in CQL", g.cql_only, "bad")}${col("In both", g.both, "good")}${col("Only in Tuva", g.tuva_only, "bad")}</div>`;
+            })
+            .join("")}
+        </section>`
+      : "";
+
+    const notes = m.notes?.length
+      ? `<section class="section"><h2>Known issues</h2><ul class="notes">${m.notes
+          .map((n) => `<li>${esc(n.text)}${n.url ? ` <a href="${esc(n.url)}" target="_blank" rel="noopener">#${esc(n.issue)}</a>` : ""}</li>`)
+          .join("")}</ul></section>`
+      : "";
+
+    root.innerHTML = `${back}
+      <h1>${esc(m.key)} ${esc(m.title)}</h1>
+      <p class="lede">CQL eCQM version ${esc(m.version)}${m.tuva ? `, paired with Tuva's <code>${esc(m.tuva.measure_id)}</code>` : ". Tuva doesn't implement this measure"}.
+        Score <strong>${pct(m.score)}</strong>.</p>
+      <section class="section" style="margin-top:0"><h2>Populations</h2><div class="card stack">${bars || '<div class="empty">No populations reported.</div>'}</div>
+        <p class="muted small">Bars are out of the initial population. An episode-of-care measure counts encounters, so its counts can exceed its patients.</p></section>
+      ${compare}
+      ${notes}
+      <section class="section"><h2>CQL</h2>
+        ${m.cql_source
+          ? `<details><summary>The measure's main library <span class="muted small">(CC0; value sets are named by OID, their codes aren't included)</span></summary><pre><code>${esc(m.cql_source)}</code></pre></details>`
+          : '<p class="muted">The CQL source isn\'t in this build.</p>'}
+      </section>`;
+  }
+</script>
+</body>
+</html>
