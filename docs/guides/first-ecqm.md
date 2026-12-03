@@ -372,7 +372,7 @@ branch and re-running the 8 denominator patients through `$cql` moves every "mos
 back into 2025. Six of the eight had been using a 2026 reading. The numerator happens to stay
 5 of 8 here, but the reading that decides each patient is different, and with more patients the
 counts would diverge. This is the kind of thing running real-looking data through a measure is
-for, and it's worth reporting upstream.
+for, and it's worth reporting upstream ([#3](https://github.com/laroccaconsulting/kindling/issues/3)).
 
 `$cql` is the other debugging tool. It evaluates ad hoc CQL against the server, which is how each
 problem in this guide was narrowed down to a single retrieve, code or date comparison:
@@ -411,7 +411,7 @@ only in Tuva. Each difference has a reason:
 - **Numerator 0 in both:** the numerator is a procedure, "Documentation of current medications"
   (SNOMED `428191000124101` in CQL, HCPCS `G8427` on claims in Tuva), and Synthea never records
   it. That's a data gap, not a logic gap: a curated cohort that documents medications at some
-  visits would exercise the numerator in both implementations.
+  visits would exercise the numerator in both implementations ([#9](https://github.com/laroccaconsulting/kindling/issues/9)).
 
 Neither number is "wrong". They are two definitions of the same idea, and this table is exactly
 the kind of thing a quality team needs to understand before comparing a vendor's eCQM report
