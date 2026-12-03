@@ -36,7 +36,7 @@ Kindling provides that, with four things:
 uv sync --group dbt
 uv run kindling up --profile core        # HAPI FHIR + Postgres
 uv run kindling run --patients 100       # Synthea → HAPI → $export → SQL on FHIR → DuckDB → Tuva
-uv run kindling up --profile analytics   # Superset on http://localhost:8088 (admin/admin)
+uv run kindling up --profile analytics   # Superset on http://localhost:8088 (view freely; admin/admin to edit)
 ```
 
 Full walkthrough: [`docs/guides/zero-to-dashboard.md`](docs/guides/zero-to-dashboard.md).

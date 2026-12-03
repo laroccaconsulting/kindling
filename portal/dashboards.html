@@ -30,7 +30,7 @@
       <a class="button" href="${esc(dash)}" target="_blank" rel="noopener">Open in Superset ↗</a>
       <span class="muted small">${
         local
-          ? "Superset runs on its own port. If the frame asks you to sign in, do it once (admin / admin locally), or start Superset with <code>KINDLING_SUPERSET_PUBLIC=1</code> for anonymous viewing. It needs <code>kindling up --profile analytics</code>."
+          ? "Superset runs on its own port, started by <code>kindling up --profile analytics</code>. Viewing needs no sign-in; sign in (admin / admin locally) to edit."
           : "Population overview, read-only."
       }</span>
     </div>

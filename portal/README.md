@@ -187,4 +187,4 @@ eCQM results.
 5. **`dashboards.html`**: the Superset dashboard `kindling-overview` in an iframe
    (`/superset/dashboard/kindling-overview/?standalone=2`), with a link to open it directly.
    Superset already sets `TALISMAN_ENABLED = False`, so it can be framed. Anonymous viewing
-   needs `KINDLING_SUPERSET_PUBLIC=1`; locally, sign in once.
+   is on by default (`KINDLING_SUPERSET_PUBLIC=1`, a view-only role from `superset/public_role.py`).

@@ -82,11 +82,12 @@ Schemas to explore:
 ## 4. Dashboards (Superset)
 
 ```bash
-uv run kindling up --profile analytics   # adds Superset on http://localhost:8088 (admin/admin)
+uv run kindling up --profile analytics   # adds Superset on http://localhost:8088
 ```
 
 Superset connects to the DuckDB warehouse read-only and imports the **Kindling: population
-overview** dashboard on startup:
+overview** dashboard on startup. Anyone can view it without signing in; sign in as
+`admin` / `admin` to edit:
 
 ![Kindling population overview dashboard in Superset](../img/superset-overview.png)
 
@@ -95,6 +96,26 @@ writes an import bundle to `superset/assets/`. Edit it, rerun it, and rebuild th
 (`docker compose -f stack/compose.yaml --profile analytics up -d --build`). The container
 imports the bundle on every start and overwrites earlier imports, so changes reach an
 existing Superset without deleting its volume.
+
+### Who can reach what
+
+The stack is for learning, but a few defaults keep it from becoming a way into your machine:
+
+- **Ports listen on `127.0.0.1` only.** HAPI (which accepts writes), Superset and the portal are
+  reachable from your computer, not from others on the same network. `KINDLING_BIND=0.0.0.0`
+  opens them up; only do that on a network you trust.
+- **Anonymous viewers can only view.** Superset's Public role is limited to Kindling's
+  dashboards and datasets (`superset/public_role.py`): no saving charts, no SQL Lab, no
+  database settings. `KINDLING_SUPERSET_PUBLIC=0` requires signing in for everything.
+- **SQL can't reach the filesystem.** Anyone who can view a chart can send Superset's chart-data
+  API their own SQL expressions, so the warehouse connection has DuckDB's
+  `enable_external_access` off and locked: no `read_text`, `read_csv`, URLs, `ATTACH` or
+  extensions.
+- **No shared secret key.** Superset generates a random session key on first boot and keeps it
+  in its volume. Set `KINDLING_SUPERSET_SECRET` to supply your own; Kindling's old published
+  default is refused.
+- **Change the admin password** (`KINDLING_SUPERSET_ADMIN_PASSWORD`) before exposing Superset
+  anywhere.
 
 ## Clean up
 
