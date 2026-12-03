@@ -130,15 +130,22 @@ OpenTofu, with state in S3. Nothing gets created by hand in the console (ADR 000
 - [ ] If it's too slow: run eCQMs on fewer measures for the demo, or raise the job timeout (now 180 min).
 - [ ] Artifacts expire after 14 days on GitHub; S3 is the long-term copy.
 
-### 7. Go-live verification (TODO: script it as `deploy/verify.sh`)
-- [ ] `PORTAL_URL=https://suture.<domain> PORTAL_EXPECT=ecqm uv run pytest portal/tests` passes.
-- [ ] `POST https://suture.<domain>/fhir/Patient` → 405; direct writes to HAPI aren't reachable.
-- [ ] `GET /fhir/ValueSet?_summary=count` → `total: 0`.
-- [ ] Anonymous Superset probes, as run locally on 2026-12-03: creating or editing charts or
-      dashboards and SQL Lab → 401, even with a CSRF token from `/login/`; Explore and SQL Lab
-      pages → redirect to login; `/api/v1/database/` → 401; chart-data custom SQL can't call
-      `read_text`/`read_csv` or subqueries, and `current_setting('enable_external_access')` is false.
-      Automating these as a test would also protect the local stack (not done yet).
+### 7. Go-live verification (`deploy/verify.sh suture.<domain>`)
+The script covers every check below except the budget email, and `deploy/verify.sh local` runs the
+parts that apply to the local stack (passing 2026-12-03, portal on 8001). Tick these off when it
+passes against the hosted demo.
+- [ ] Portal smoke test (`PORTAL_EXPECT=ecqm`) passes.
+- [ ] `POST`/`DELETE` on `/fhir/*` → 405; `$everything`/`$export` → 403; the origin host answers
+      403 without CloudFront's secret; ports 8080, 8088, 5432 and 2019 are closed on the instance.
+- [ ] `GET /fhir/ValueSet?_summary=count` → `total: 0`; Bundle links name the public site.
+- [ ] Anonymous Superset probes (`superset/tests/test_anonymous.py`, also runnable on their own with
+      `SUPERSET_URL=…`): dashboards and chart data load; chart, dashboard and SQL Lab writes → 401
+      even with a CSRF token from `/login/`; Explore, SQL Lab and the welcome page redirect to
+      login; database, dataset and query APIs → 401; CSV export refused;
+      `current_setting('enable_external_access')` is false; chart-data custom SQL can't call
+      `read_text`/`read_csv` or use subqueries that read a table (table-free ones like `(SELECT 1)`
+      are allowed and harmless). Chart definitions stay readable (`can_read Chart`), which
+      dashboards need.
 - [ ] Budget alerts are set up and a test notification arrives.
 
 ## Procedures (once the pieces above exist)
@@ -180,7 +187,8 @@ Small follow-ups found along the way, not done:
 - `scripts/ecqm.py` `tuva_counts()` reads `ROOT/.suture/warehouse/...` instead of honoring
   `SUTURE_DATA_DIR` like the rest of the script (harmless in CI, where both are the same).
 - The pipeline doesn't start Superset, so the smoke test checks the dashboards page but not
-  the embedded dashboard. The anonymous-Superset probes above would make a good test.
+  the embedded dashboard. The anonymous-Superset probes now exist (`superset/tests/`); running
+  them in `pipeline.yml` with Superset started would protect the local stack too.
 - CMS68's numerator is 0 in both CQL and Tuva because Synthea never records the numerator
   procedure (issue #9); it could be added as a second note in `content/ecqm.yaml`.
 - `docs/decisions/0004-low-cost-aws-hosting.md`'s diagram still shows live
