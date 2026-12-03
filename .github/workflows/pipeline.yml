@@ -66,6 +66,19 @@ jobs:
       - name: Run pipeline
         run: uv run kindling run --patients "$PATIENTS" --report pipeline-report.json
 
+      # The eCQM steps load value sets expanded from VSAC into HAPI. VSAC content is licensed, and
+      # artifacts on a public repository can be downloaded by anyone, so the FHIR database the demo
+      # box restores is dumped here, before any of it is loaded.
+      - name: Dump the FHIR database (before VSAC content is loaded)
+        run: |
+          valuesets=$(curl -sf 'http://localhost:8080/fhir/ValueSet?_summary=count' | jq .total)
+          if [ "$valuesets" != 0 ]; then
+            echo "::error::HAPI holds $valuesets ValueSets; refusing to publish a dump that may contain VSAC content"
+            exit 1
+          fi
+          mkdir -p artifacts
+          docker compose -f stack/compose.yaml exec -T hapi-db pg_dump -U hapi -Fc hapi > artifacts/hapi.pgdump
+
       - name: "eCQMs: fetch content, expand value sets, load into HAPI"
         if: env.UMLS_API_KEY != ''
         run: |
@@ -120,8 +133,8 @@ jobs:
           if [ -d .kindling/ecqm/reports ]; then cp -r .kindling/ecqm/reports artifacts/ecqm-reports; fi
           # DuckDB warehouse (Tuva marts + flattened FHIR) for Superset and downloads.
           zstd -q -19 -T0 .kindling/warehouse/kindling.duckdb -o artifacts/kindling.duckdb.zst
-          # FHIR server database, restored by the demo box instead of re-loading bundles.
-          docker compose -f stack/compose.yaml exec -T hapi-db pg_dump -U hapi -Fc hapi > artifacts/hapi.pgdump
+          # artifacts/hapi.pgdump (the FHIR server database the demo box restores instead of
+          # re-loading bundles) was written before the eCQM steps.
           ls -lh artifacts
 
       - uses: actions/upload-artifact@v4
