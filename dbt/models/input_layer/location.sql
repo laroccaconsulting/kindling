@@ -11,7 +11,7 @@ select
   , cast(loc.latitude as float) as latitude
   , cast(loc.longitude as float) as longitude
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ source('fhir', 'location') }} as loc
 left join {{ source('fhir', 'organization') }} as org
     on coalesce(loc.managing_organization_id, '') = org.id

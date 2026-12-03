@@ -3,7 +3,7 @@
 **Status:** Accepted (2026-09-25)
 
 ## Context
-Kindling could serve several audiences: analytics/quality teams, interop engineers,
+Suture could serve several audiences: analytics/quality teams, interop engineers,
 app developers and educators. Trying to serve all of them at once spreads the work thin.
 
 ## Decision

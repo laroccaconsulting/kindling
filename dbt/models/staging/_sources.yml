@@ -3,8 +3,8 @@ version: 2
 sources:
   - name: fhir
     description: >-
-      FHIR resources flattened by kindling-sof using the bundled us_core
-      ViewDefinitions (packages/kindling-sof/src/kindling_sof/views/us_core).
+      FHIR resources flattened by suture-sof using the bundled us_core
+      ViewDefinitions (packages/suture-sof/src/suture_sof/views/us_core).
     schema: fhir
     tables:
       - name: patient

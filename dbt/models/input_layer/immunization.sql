@@ -16,5 +16,5 @@ select
   , cast(location_id as varchar) as location_id
   , cast(practitioner_id as varchar) as practitioner_id
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ source('fhir', 'immunization') }}

@@ -1,11 +1,11 @@
-# Kindling reference stack.
+# Suture reference stack.
 #
 #   docker compose -f stack/compose.yaml --profile core up -d
 #   docker compose -f stack/compose.yaml --profile analytics up -d
 #
 # Every image is pinned. Bump versions in stack/matrix.yaml and here together.
 
-name: kindling
+name: suture
 
 x-hapi-env: &hapi-env
   SPRING_DATASOURCE_URL: jdbc:postgresql://hapi-db:5432/hapi
@@ -27,8 +27,8 @@ x-hapi-env: &hapi-env
   # every Observation). USE_INLINE_CODES (HAPI's default is FILTER_IN_MEMORY) filters codes in
   # the database search: ~1.5x faster here, and safe once `prepare` has inlined medication codes.
   # See docs/guides/first-ecqm.md.
-  HAPI_FHIR_CR_CQL_DATA_PROFILE_MODE: ${KINDLING_CQL_PROFILE_MODE:-DECLARED}
-  HAPI_FHIR_CR_CQL_DATA_TERMINOLOGY_PARAMETER_MODE: ${KINDLING_CQL_TERMINOLOGY_MODE:-USE_INLINE_CODES}
+  HAPI_FHIR_CR_CQL_DATA_PROFILE_MODE: ${SUTURE_CQL_PROFILE_MODE:-DECLARED}
+  HAPI_FHIR_CR_CQL_DATA_TERMINOLOGY_PARAMETER_MODE: ${SUTURE_CQL_TERMINOLOGY_MODE:-USE_INLINE_CODES}
   # Synthea bundles reference Practitioners/Organizations by conditional URL.
   HAPI_FHIR_ALLOW_EXTERNAL_REFERENCES: "true"
   HAPI_FHIR_CLIENT_ID_STRATEGY: ANY
@@ -36,7 +36,7 @@ x-hapi-env: &hapi-env
   HAPI_FHIR_EXPUNGE_ENABLED: "true"
   HAPI_FHIR_NARRATIVE_ENABLED: "false"
   HAPI_FHIR_MAX_PAGE_SIZE: "1000"
-  JAVA_TOOL_OPTIONS: ${KINDLING_HAPI_JAVA_OPTS:--XX:MaxRAMPercentage=60 -XX:+UseG1GC}
+  JAVA_TOOL_OPTIONS: ${SUTURE_HAPI_JAVA_OPTS:--XX:MaxRAMPercentage=60 -XX:+UseG1GC}
 
 services:
   hapi-db:
@@ -62,42 +62,42 @@ services:
     profiles: [core, analytics, quality, full]
     environment: *hapi-env
     ports:
-      - "${KINDLING_BIND:-127.0.0.1}:${KINDLING_HAPI_PORT:-8080}:8080"
+      - "${SUTURE_BIND:-127.0.0.1}:${SUTURE_HAPI_PORT:-8080}:8080"
     depends_on:
       hapi-db:
         condition: service_healthy
-    mem_limit: ${KINDLING_HAPI_MEM:-4g}
+    mem_limit: ${SUTURE_HAPI_MEM:-4g}
 
   superset:
     build:
       context: ../superset
-    image: kindling/superset:local
+    image: suture/superset:local
     profiles: [analytics, full]
     environment:
       # Unset: a random key is generated on first boot and kept in the superset-home volume.
-      SUPERSET_SECRET_KEY: ${KINDLING_SUPERSET_SECRET:-}
+      SUPERSET_SECRET_KEY: ${SUTURE_SUPERSET_SECRET:-}
       # Anonymous, view-only dashboards (superset/public_role.py). 0 to require signing in.
-      KINDLING_SUPERSET_PUBLIC: ${KINDLING_SUPERSET_PUBLIC:-1}
-      SUPERSET_ADMIN_PASSWORD: ${KINDLING_SUPERSET_ADMIN_PASSWORD:-admin}
-      KINDLING_DUCKDB_PATH: /data/kindling.duckdb
+      SUTURE_SUPERSET_PUBLIC: ${SUTURE_SUPERSET_PUBLIC:-1}
+      SUPERSET_ADMIN_PASSWORD: ${SUTURE_SUPERSET_ADMIN_PASSWORD:-admin}
+      SUTURE_DUCKDB_PATH: /data/suture.duckdb
     ports:
-      - "${KINDLING_BIND:-127.0.0.1}:${KINDLING_SUPERSET_PORT:-8088}:8088"
+      - "${SUTURE_BIND:-127.0.0.1}:${SUTURE_SUPERSET_PORT:-8088}:8088"
     volumes:
-      - ${KINDLING_DATA_DIR:-../.kindling}/warehouse:/data:ro
+      - ${SUTURE_DATA_DIR:-../.suture}/warehouse:/data:ro
       - superset-home:/app/superset_home
-    mem_limit: ${KINDLING_SUPERSET_MEM:-1500m}
+    mem_limit: ${SUTURE_SUPERSET_MEM:-1500m}
 
   # The portal: one site around every component (docs/decisions/0007-portal.md). Static pages,
-  # the data `kindling portal` builds, and a read-only proxy to HAPI at /fhir.
+  # the data `suture portal` builds, and a read-only proxy to HAPI at /fhir.
   portal:
     image: caddy:2.10.2-alpine
     profiles: [core, analytics, quality, full]
     ports:
-      - "${KINDLING_BIND:-127.0.0.1}:${KINDLING_PORTAL_PORT:-8000}:80"
+      - "${SUTURE_BIND:-127.0.0.1}:${SUTURE_PORTAL_PORT:-8000}:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ../portal:/srv/portal:ro
-      - ${KINDLING_DATA_DIR:-../.kindling}/portal:/srv/data:ro
+      - ${SUTURE_DATA_DIR:-../.suture}/portal:/srv/data:ro
     depends_on:
       - hapi
     mem_limit: 64m

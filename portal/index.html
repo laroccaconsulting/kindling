@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kindling</title>
+  <title>Suture</title>
   <meta name="description" content="Open-source healthcare tools, wired together: Synthea, HAPI FHIR, SQL on FHIR, Tuva, CQL and Superset on one synthetic population.">
-  <link rel="stylesheet" href="assets/kindling.css">
+  <link rel="stylesheet" href="assets/suture.css">
 </head>
 <body>
 <main>
   <h1>One synthetic population, every layer of the stack</h1>
   <p class="lede">
-    Kindling wires open-source healthcare tools together. The same patients flow from Synthea into
+    Suture wires open-source healthcare tools together. The same patients flow from Synthea into
     a FHIR server, get flattened with SQL on FHIR, modeled by Tuva, measured with CQL and charted in
     Superset. Follow them through each step below, or pick a patient and see them at every layer.
   </p>
@@ -37,7 +37,7 @@
       body: `Synthea simulates realistic lives: conditions, visits, labs, medications and claims, written as
         FHIR transaction bundles.` + (build ? ` This build: <strong>${fmt(s.patients)}</strong> living patients,
         seed ${esc(s.seed)}, ${esc(s.state)}, reference date ${esc(s.reference_date)}.` : ""),
-      links: [["How it's run", "https://laroccaconsulting.github.io/kindling/guides/zero-to-dashboard/"]],
+      links: [["How it's run", "https://laroccaconsulting.github.io/suture/guides/zero-to-dashboard/"]],
     },
     fhir: {
       title: "HAPI FHIR stores and serves them",
@@ -49,13 +49,13 @@
       title: "SQL on FHIR flattens them",
       body: "SQL on FHIR v2 ViewDefinitions turn nested FHIR resources into flat tables in DuckDB, one row per resource (or per repeating element).",
       extra: () => (build?.sof ? `<p class="small">${tables(build.sof)}</p>` : ""),
-      links: [["SQL on FHIR, explained", "https://laroccaconsulting.github.io/kindling/concepts/sql-on-fhir/"]],
+      links: [["SQL on FHIR, explained", "https://laroccaconsulting.github.io/suture/concepts/sql-on-fhir/"]],
     },
     tuva: {
       title: "Tuva models them",
-      body: "Kindling's dbt connector maps the flat tables into Tuva's input layer. Tuva builds its core data model, claims and clinical marts, and its own quality measures in SQL.",
+      body: "Suture's dbt connector maps the flat tables into Tuva's input layer. Tuva builds its core data model, claims and clinical marts, and its own quality measures in SQL.",
       extra: () => (build?.tuva ? `<p class="small">${tables(build.tuva)}</p>` : ""),
-      links: [["From Synthea to Tuva", "https://laroccaconsulting.github.io/kindling/concepts/synthea-to-tuva/"]],
+      links: [["From Synthea to Tuva", "https://laroccaconsulting.github.io/suture/concepts/synthea-to-tuva/"]],
     },
     cql: {
       title: "CQL measures them",
@@ -64,7 +64,7 @@
         measures?.cql?.length
           ? `<p class="small">${measures.cql.map((m) => `<a href="measure.html?id=${esc(m.key)}">${esc(m.key)}</a> ${esc(m.title)}`).join(" · ")}</p>`
           : "",
-      links: [["Measures", "measures.html"], ["Your first eCQM", "https://laroccaconsulting.github.io/kindling/guides/first-ecqm/"]],
+      links: [["Measures", "measures.html"], ["Your first eCQM", "https://laroccaconsulting.github.io/suture/guides/first-ecqm/"]],
     },
     superset: {
       title: "Superset charts them",

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Patients · Kindling</title>
-  <meta name="description" content="Every synthetic patient in this Kindling build, with the quality measures each one reached.">
-  <link rel="stylesheet" href="assets/kindling.css">
+  <title>Patients · Suture</title>
+  <meta name="description" content="Every synthetic patient in this Suture build, with the quality measures each one reached.">
+  <link rel="stylesheet" href="assets/suture.css">
 </head>
 <body>
 <main>
@@ -122,7 +122,7 @@
       const bundle = await fhir("Patient?_count=50&_elements=name,gender,birthDate");
       const rows = (bundle.entry || []).map((e) => e.resource);
       if (!rows.length) {
-        live.innerHTML = '<div class="empty">The FHIR server has no patients. Load some with <code>uv run kindling run</code>.</div>';
+        live.innerHTML = '<div class="empty">The FHIR server has no patients. Load some with <code>uv run suture run</code>.</div>';
         return;
       }
       const name = (r) => {

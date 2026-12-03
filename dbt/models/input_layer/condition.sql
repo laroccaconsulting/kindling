@@ -17,6 +17,6 @@ select
   , cast(null as integer) as condition_rank
   , cast(null as varchar) as present_on_admit_code
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ source('fhir', 'condition') }}
 where verification_status is null or verification_status <> 'entered-in-error'

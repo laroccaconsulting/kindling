@@ -62,5 +62,5 @@ select
   , cast(null as varchar) as normalized_reference_range_low
   , cast(null as varchar) as normalized_reference_range_high
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from (select * from single union all select * from components) as obs

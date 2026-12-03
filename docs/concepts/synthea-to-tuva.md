@@ -3,7 +3,7 @@
 Synthea produces realistic *clinical* histories and, alongside them, claims
 (`Claim` and `ExplanationOfBenefit`). Tuva expects *billing-grade* claims: ICD-10-CM
 diagnoses, HCPCS/CPT procedures, NDC drugs, bill types, revenue codes and enrollment
-spans. The two don't line up out of the box. This page lists every gap Kindling found and
+spans. The two don't line up out of the box. This page lists every gap Suture found and
 what the dbt connector (`dbt/models`) does about each one.
 
 !!! warning "Synthetic claims are for learning, not benchmarking"
@@ -13,11 +13,11 @@ what the dbt connector (`dbt/models`) does about each one.
 
 ## The gaps
 
-| Tuva expects | Synthea gives | Kindling's fix | Where |
+| Tuva expects | Synthea gives | Suture's fix | Where |
 |---|---|---|---|
 | Claim diagnoses in **ICD-10-CM** | `EOB.diagnosis` → a `Condition` coded in **SNOMED CT** | Resolve the Condition, then map SNOMED → ICD-10-CM with the NLM map in Tuva's terminology (first unconditional target) | `int_snomed_to_icd10`, `int_claim_diagnosis` |
 | Pharmacy claims keyed by **NDC** | **RxNorm** on each pharmacy line | Pick one representative NDC per RxNorm concept from Tuva's CodeRx package table (active first, then lowest NDC) | `int_rxnorm_to_ndc` |
-| **Days supply** on fills | Not recorded | Assume 30 days (`kindling_default_days_supply`) | `pharmacy_claim` |
+| **Days supply** on fills | Not recorded | Assume 30 days (`suture_default_days_supply`) | `pharmacy_claim` |
 | **Place of service** for the visit | A POS code that follows the *billing facility* (most professional lines say "inpatient") | Derive setting from `Encounter.class` and type: IMP→21, EMER→23, urgent care→20, HH→12, VR→02, otherwise 11 | `stg_encounter` |
 | **Bill type** and **revenue codes** on institutional claims | None | Derive from the setting: inpatient 111/0120, ED 131/0450, home health 321/0550, else 131/0510 | `stg_encounter`, `medical_claim` |
 | **HCPCS/CPT** on service lines | SNOMED, LOINC, CVX or CDT (CPT is licensed; Synthea avoids it) | Keep `hcpcs_code` null unless the line really is CPT/HCPCS | `medical_claim` |

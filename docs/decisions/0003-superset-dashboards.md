@@ -12,7 +12,7 @@ in the demo, and through the native drivers for other warehouses.
 
 ## Consequences
 - Superset is a familiar, enterprise-credible BI tool that analytics teams may already
-  run, so Kindling dashboards can be imported into their instances.
+  run, so Suture dashboards can be imported into their instances.
 - Dashboards are stored as code: exported Superset asset bundles (YAML) under
   `superset/`, imported at startup and diffable in PRs.
 - Superset is heavier than a static site generator. The demo runs it slim: a single

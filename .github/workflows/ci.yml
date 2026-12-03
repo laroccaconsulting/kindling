@@ -49,7 +49,7 @@ jobs:
         working-directory: dbt
         env:
           DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
-          KINDLING_DUCKDB: ${{ runner.temp }}/ci.duckdb
+          SUTURE_DUCKDB: ${{ runner.temp }}/ci.duckdb
         run: |
           uv run dbt deps
           uv run dbt parse

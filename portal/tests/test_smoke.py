@@ -9,7 +9,7 @@ scrolling, in light and dark mode. Messages from other origins (Superset in the 
 iframe) are not the portal's and are ignored.
 
 PORTAL_EXPECT says what the build should contain: "ecqm" (the default in CI with a UMLS key)
-requires the CQL measures, "data" requires `kindling portal` output, and "none" only checks that
+requires the CQL measures, "data" requires `suture portal` output, and "none" only checks that
 pages degrade cleanly.
 """
 
@@ -72,7 +72,7 @@ def test_build_data_matches_expectation() -> None:
     build = get("data/build.json")
     if EXPECT == "none":
         return
-    assert build, f"{BASE}/data/build.json is missing; run `kindling portal`"
+    assert build, f"{BASE}/data/build.json is missing; run `suture portal`"
     assert get("data/patients.json"), "patients.json is empty"
     if EXPECT == "ecqm":
         assert (get("data/measures.json") or {}).get("cql"), "no CQL measures in measures.json"
@@ -125,9 +125,7 @@ def test_page(browser: Browser, path: str, scheme: str) -> None:
         assert page.locator(".topbar").count() == 1 and page.locator(".strip").count() == 1, "no shell"
         assert "Loading…" not in page.locator("main").inner_text(), "still loading"
         if EXPECT == "none" and not path.startswith(("index", "dashboards")):
-            assert "kindling portal" in page.locator("main").inner_text(), (
-                "no notice about missing build data"
-            )
+            assert "suture portal" in page.locator("main").inner_text(), "no notice about missing build data"
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         assert overflow <= 0, f"scrolls sideways by {overflow}px at phone width"
         if scheme == "dark":

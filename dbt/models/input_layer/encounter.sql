@@ -30,7 +30,7 @@ select
   , cast(costs.paid_amount as double) as allowed_amount
   , cast(costs.charge_amount as double) as charge_amount
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ ref('stg_encounter') }} as enc
 left join costs
     on enc.id = costs.encounter_id

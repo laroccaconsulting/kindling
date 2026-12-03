@@ -1,6 +1,6 @@
-"""Import Kindling's dashboards-as-code bundle into Superset, overwriting what is there.
+"""Import Suture's dashboards-as-code bundle into Superset, overwriting what is there.
 
-    python /app/kindling/import_assets.py /app/kindling/assets/kindling
+    python /app/suture/import_assets.py /app/suture/assets/suture
 
 `superset import-dashboards` never updates charts that already exist, so a regenerated
 bundle (build_assets.py) would not reach an existing install. ImportAssetsCommand is
@@ -26,7 +26,7 @@ def main(root: Path) -> None:
 
         g.user = security_manager.find_user(username="admin")
         ImportAssetsCommand(contents).run()
-    print(f"Imported {len(contents)} Kindling asset files from {root}")
+    print(f"Imported {len(contents)} Suture asset files from {root}")
 
 
 if __name__ == "__main__":

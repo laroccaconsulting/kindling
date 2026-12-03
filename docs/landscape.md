@@ -1,6 +1,6 @@
 # Landscape
 
-A first pass at the tools Kindling covers. The plan is to move this into
+A first pass at the tools Suture covers. The plan is to move this into
 machine-readable `catalog/*.yaml` entries that generate this page. Statuses and licenses
 should be re-verified when each entry is written.
 
@@ -10,10 +10,10 @@ should be re-verified when each entry is written.
 
 | Tool / dataset | Role | Notes |
 |---|---|---|
-| **Synthea** | Synthetic patients | Java. Exports FHIR R4 (transaction bundles), C-CDA, CSV, CPCDS claims and bulk NDJSON. Seedable. The Kindling default. |
+| **Synthea** | Synthetic patients | Java. Exports FHIR R4 (transaction bundles), C-CDA, CSV, CPCDS claims and bulk NDJSON. Seedable. The Suture default. |
 | CMS DE-SynPUF | Synthetic Medicare claims | Old (2008–2010) but widely used; good for Tuva claims marts. |
 | CMS synthetic claims / Blue Button 2.0 sandbox / BCDA sandbox | Synthetic claims via APIs | Real CMS API shapes (CARIN BB-like). |
-| MIMIC-IV demo / MIMIC-IV on FHIR demo | De-identified ICU data | The demo subsets are open. The full dataset requires PhysioNet credentialing and a DUA, so it is never hosted by Kindling. |
+| MIMIC-IV demo / MIMIC-IV on FHIR demo | De-identified ICU data | The demo subsets are open. The full dataset requires PhysioNet credentialing and a DUA, so it is never hosted by Suture. |
 | Eunomia (OHDSI) | Small OMOP datasets | Useful for the OMOP bridge. |
 
 ## Store and exchange (FHIR servers and terminology)
@@ -47,13 +47,13 @@ should be re-verified when each entry is written.
 | Tool | Role | Notes |
 |---|---|---|
 | **Tuva Project** | dbt analytics | Input layer (claims + clinical) → core → marts (CMS-HCC, quality measures, readmissions, chronic conditions, financial PMPM, ED classification, CCSR). Runs on DuckDB, Postgres, Snowflake, BigQuery, Databricks, Redshift and Fabric. |
-| Tuva FHIR connectors | FHIR → Tuva input layer | Evaluate before building `kindling-sof` views. |
+| Tuva FHIR connectors | FHIR → Tuva input layer | Evaluate before building `suture-sof` views. |
 | **SQL on FHIR v2** | Flattening spec | ViewDefinitions turn FHIR resources into tables. There are several implementations. |
 | Pathling | FHIR analytics on Spark | Supports SQL on FHIR, FHIRPath queries and terminology-aware functions. |
 | Google FHIR Data Pipes | FHIR → Parquet pipelines | Beam-based, with SQL on FHIR views. |
 | Microsoft FHIR-Converter | HL7v2 / C-CDA → FHIR | Liquid templates. |
 | OHDSI stack (OMOP CDM, ATLAS, Achilles, DQD, HADES) | Observational research | For the OMOP bridge track. |
-| **Apache Superset** | Dashboards | The Kindling dashboard layer (ADR 0003). Connects to DuckDB via `duckdb-engine`. |
+| **Apache Superset** | Dashboards | The Suture dashboard layer (ADR 0003). Connects to DuckDB via `duckdb-engine`. |
 | Open Integration Engine | Integration engine | Community fork after NextGen Connect (Mirth) went closed-source. |
 
 ## Measure and decide (CQL)
@@ -66,7 +66,7 @@ should be re-verified when each entry is written.
 | `fqm-execution` (MITRE) | JS FHIR measure calculator | Includes detailed per-patient "highlighting". |
 | Firely CQL SDK | .NET CQL → C# compiler | .NET shops. |
 | google/cql | Go CQL engine | Newer; worth tracking. |
-| VS Code CQL extension / CQL language server | Authoring | Base of the Kindling dev container. |
+| VS Code CQL extension / CQL language server | Authoring | Base of the Suture dev container. |
 | cqf-tooling | IG refresh and bundling | Packaging measure content. |
 | **CMS eCQMs** (eCQI Resource Center, `ecqm-content-*` repos, MADiE) | Measure content | Annual update cycle; QI-Core-based. |
 | AHRQ CDS Connect | CDS content | Openly licensed CQL artifacts. |

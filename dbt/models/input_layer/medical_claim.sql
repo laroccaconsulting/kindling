@@ -97,7 +97,7 @@ select
   , 'fhir:ExplanationOfBenefit' as file_name
   , cast(null as date) as file_date
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ ref('int_claim') }} as c
 inner join lines as l
     on c.claim_id = l.claim_id

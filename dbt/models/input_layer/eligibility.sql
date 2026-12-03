@@ -45,7 +45,7 @@ select
   , 'fhir:ExplanationOfBenefit' as file_name
   , cast(null as date) as file_date
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ ref('int_eligibility_span') }} as span
 inner join {{ ref('patient') }} as pat
     on span.person_id = pat.person_id

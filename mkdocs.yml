@@ -1,8 +1,8 @@
-site_name: Kindling
+site_name: Suture
 site_description: Open-source healthcare tools, wired together — guides, a reference stack and glue libraries.
-site_url: https://laroccaconsulting.github.io/kindling/
-repo_url: https://github.com/laroccaconsulting/kindling
-repo_name: laroccaconsulting/kindling
+site_url: https://laroccaconsulting.github.io/suture/
+repo_url: https://github.com/laroccaconsulting/suture
+repo_name: laroccaconsulting/suture
 edit_uri: edit/main/docs/
 copyright: © LaRocca Consulting and contributors · Apache-2.0 · Synthetic data only
 

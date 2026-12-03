@@ -1,6 +1,6 @@
-"""Generate Kindling's Superset dashboards as an import bundle (dashboards as code).
+"""Generate Suture's Superset dashboards as an import bundle (dashboards as code).
 
-    uv run python superset/build_assets.py   # rewrites superset/assets/kindling/
+    uv run python superset/build_assets.py   # rewrites superset/assets/suture/
 
 Datasets are virtual (SQL) datasets over the DuckDB warehouse; charts and the dashboard
 layout are defined below. UUIDs are derived from names, so regenerating is stable and
@@ -18,15 +18,15 @@ from typing import Any
 
 import yaml
 
-OUT = Path(__file__).parent / "assets" / "kindling"
-NS = uuid.UUID("7f3c2a4e-6b1d-4e0a-9c55-6b696e646c69")  # "kindling" namespace
+OUT = Path(__file__).parent / "assets" / "suture"
+NS = uuid.UUID("7f3c2a4e-6b1d-4e0a-9c55-6b696e646c69")  # "suture" namespace
 
 
 def uid(kind: str, name: str) -> str:
     return str(uuid.uuid5(NS, f"{kind}:{name}"))
 
 
-DB_NAME = "Kindling warehouse (DuckDB)"
+DB_NAME = "Suture warehouse (DuckDB)"
 DB_UUID = uid("database", DB_NAME)
 
 # name → (description, SQL, {column: type}, datetime column or None)
@@ -280,7 +280,7 @@ ROWS = [
     ["Quality measures (Tuva)"],
 ]
 
-DASHBOARD = "Kindling: population overview"
+DASHBOARD = "Suture: population overview"
 
 
 def write(path: Path, doc: dict[str, Any]) -> None:
@@ -296,10 +296,10 @@ def main() -> None:
         {"version": "1.0.0", "type": "assets", "timestamp": "2026-01-01T00:00:00+00:00"},
     )
     write(
-        OUT / "databases" / "kindling_warehouse.yaml",
+        OUT / "databases" / "suture_warehouse.yaml",
         {
             "database_name": DB_NAME,
-            "sqlalchemy_uri": "duckdb:////data/kindling.duckdb",
+            "sqlalchemy_uri": "duckdb:////data/suture.duckdb",
             "cache_timeout": None,
             "expose_in_sqllab": True,
             "allow_run_async": False,
@@ -324,7 +324,7 @@ def main() -> None:
     )
     for name, (desc, sql, cols, dttm) in DATASETS.items():
         write(
-            OUT / "datasets" / "kindling_warehouse" / f"{name}.yaml",
+            OUT / "datasets" / "suture_warehouse" / f"{name}.yaml",
             {
                 "table_name": name,
                 "main_dttm_col": dttm,
@@ -429,12 +429,12 @@ def main() -> None:
                 },
             }
     write(
-        OUT / "dashboards" / "kindling_population_overview.yaml",
+        OUT / "dashboards" / "suture_population_overview.yaml",
         {
             "dashboard_title": DASHBOARD,
             "description": None,
             "css": "",
-            "slug": "kindling-overview",
+            "slug": "suture-overview",
             "certified_by": None,
             "certification_details": None,
             "published": True,

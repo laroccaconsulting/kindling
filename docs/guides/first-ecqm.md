@@ -2,7 +2,7 @@
 
 This walkthrough runs real CMS electronic clinical quality measures (eCQMs), written in CQL,
 against the patients from [Zero to dashboard](zero-to-dashboard.md), on the HAPI FHIR server
-in the Kindling stack. By the end you will have:
+in the Suture stack. By the end you will have:
 
 1. **Fetched** three published measures from their upstream repository, pinned to a commit.
 2. **Expanded** their value sets from VSAC with your own UMLS key.
@@ -30,13 +30,13 @@ Integrated Environment) for the 2026 reporting period, written against **QI-Core
 FHIR profiles for quality measurement, which build on US Core 6.1.0.
 
 `content/ecqm.yaml` records where everything comes from: repository, commit, path, license, FHIR
-and QI-Core versions, the VSAC release, and the Tuva equivalent where there is one. Kindling keeps
+and QI-Core versions, the VSAC release, and the Tuva equivalent where there is one. Suture keeps
 pointers, not copies.
 
 ## Prerequisites
 
 - The stack and data from [Zero to dashboard](zero-to-dashboard.md): HAPI running
-  (`uv run kindling up --profile core`) with the 100-patient Synthea population loaded. Build the
+  (`uv run suture up --profile core`) with the 100-patient Synthea population loaded. Build the
   warehouse too if you want the Tuva comparison in step 8.
 - `git`.
 - A free **UMLS account** for value sets. Sign up at <https://uts.nlm.nih.gov/uts/signup-login>
@@ -56,7 +56,7 @@ request, using the project's UMLS key stored as a repository secret (`UMLS_API_K
 summary shows the test-case and population results.
 
 Every command below is `uv run python scripts/ecqm.py <command>`. Commands take measure keys
-(`CMS165 CMS68`) and default to all three. Downloads and results go to `.kindling/ecqm/`.
+(`CMS165 CMS68`) and default to all three. Downloads and results go to `.suture/ecqm/`.
 
 ## 1. Fetch the content
 
@@ -71,7 +71,7 @@ Cloning https://github.com/cqframework/ecqm-content-qicore-2025 (sparse, blobles
   CMS122 0.5.000: Measure + 9 libraries, 26 value sets
   CMS68 0.3.000: Measure + 4 libraries, 5 value sets
 Downloading hl7.fhir.us.qicore#6.0.0…
-  QI-Core 6.0.0 package in .kindling/ecqm/qicore-6.0.0
+  QI-Core 6.0.0 package in .suture/ecqm/qicore-6.0.0
 ```
 
 This is a sparse git checkout of just the files the manifest names, at the pinned commit (a few
@@ -109,7 +109,7 @@ Two details matter:
   has 2,030 codes and *Pregnancy* 1,987, so a single call silently gives you half of each. The
   script pages with `offset`.
 
-Expansions are cached in `.kindling/ecqm/valuesets/` and stay on your machine: VSAC's terms don't
+Expansions are cached in `.suture/ecqm/valuesets/` and stay on your machine: VSAC's terms don't
 allow redistributing them.
 
 ## 3. Load the measures into HAPI
@@ -119,7 +119,7 @@ uv run python scripts/ecqm.py load
 ```
 
 This PUTs each Measure, its Libraries and its expanded ValueSets, one transaction per measure.
-HAPI's clinical reasoning module (`HAPI_FHIR_CR_ENABLED`, on in the Kindling stack) then answers
+HAPI's clinical reasoning module (`HAPI_FHIR_CR_ENABLED`, on in the Suture stack) then answers
 `Measure/<id>/$evaluate-measure`, `Library/<id>/$evaluate` and `$cql`.
 
 ## 4. Check the engine against the measures' own test cases
@@ -202,7 +202,7 @@ every Observation the patient has: 587 for one Synthea patient with 13 blood pre
 The blood pressure logic then runs over lab results and survey answers, returns null, and takes
 30 seconds per patient doing it. `OFF` also erases distinctions measures depend on:
 `[ConditionProblemsHealthConcerns]` and `[ConditionEncounterDiagnosis]` differ only by
-`Condition.category`, and with `OFF` both return every Condition. The Kindling stack keeps
+`Condition.category`, and with `OFF` both return every Condition. The Suture stack keeps
 `DECLARED` (`HAPI_FHIR_CR_CQL_DATA_PROFILE_MODE` in `stack/compose.yaml`).
 
 So the data has to declare what it is.
@@ -226,7 +226,7 @@ Exporting 22 resource types with $export…
 Done. Re-running is safe: resources already prepared are left alone.
 ```
 
-About two minutes. It makes two changes, each tagged `urn:kindling:ecqm-prepare` in `meta.tag`
+About two minutes. It makes two changes, each tagged `urn:suture:ecqm-prepare` in `meta.tag`
 so you can find them later:
 
 1. **Declare the QI-Core profile next to the US Core one.** Each QI-Core 6.0.0 profile is built
@@ -301,7 +301,7 @@ A few things to know about how this runs:
   calls `$evaluate-measure` per patient and adds up the populations itself, so memory doesn't grow
   with the population. Even so, one Synthea patient with 5,064 Observations needs about 3 GB on
   its own (HAPI's CQL engine 5.4.0 tracks every resource it touches), which is why the stack
-  gives HAPI 4 GB (`KINDLING_HAPI_MEM`).
+  gives HAPI 4 GB (`SUTURE_HAPI_MEM`).
 - **Code filtering in the database.** The stack sets
   `HAPI_FHIR_CR_CQL_DATA_TERMINOLOGY_PARAMETER_MODE=USE_INLINE_CODES`: value set codes go into the
   database search instead of being checked in memory (HAPI's default, `FILTER_IN_MEMORY`). About
@@ -309,7 +309,7 @@ A few things to know about how this runs:
   longer applies once `prepare` has inlined them. The MADiE test results are identical in both
   modes.
 
-Results go to `.kindling/ecqm/reports/<measure>.json`: the counts, the score, and which patients
+Results go to `.suture/ecqm/reports/<measure>.json`: the counts, the score, and which patients
 are in each population.
 
 ## 7. Trace a patient through the logic
@@ -319,7 +319,7 @@ answer "why is this patient in, or out of, the measure?". Take a CMS165 patient 
 denominator who isn't in the numerator. The report lists who is where:
 
 ```bash
-python3 -c "import json; r = json.load(open('.kindling/ecqm/reports/CMS165.json')); print(r['patients'])"
+python3 -c "import json; r = json.load(open('.suture/ecqm/reports/CMS165.json')); print(r['patients'])"
 ```
 
 ```bash
@@ -372,7 +372,7 @@ branch and re-running the 8 denominator patients through `$cql` moves every "mos
 back into 2025. Six of the eight had been using a 2026 reading. The numerator happens to stay
 5 of 8 here, but the reading that decides each patient is different, and with more patients the
 counts would diverge. This is the kind of thing running real-looking data through a measure is
-for, and it's worth reporting upstream ([#3](https://github.com/laroccaconsulting/kindling/issues/3)).
+for, and it's worth reporting upstream ([#3](https://github.com/laroccaconsulting/suture/issues/3)).
 
 `$cql` is the other debugging tool. It evaluates ad hoc CQL against the server, which is how each
 problem in this guide was narrowed down to a single retrieve, code or date comparison:
@@ -411,7 +411,7 @@ only in Tuva. Each difference has a reason:
 - **Numerator 0 in both:** the numerator is a procedure, "Documentation of current medications"
   (SNOMED `428191000124101` in CQL, HCPCS `G8427` on claims in Tuva), and Synthea never records
   it. That's a data gap, not a logic gap: a curated cohort that documents medications at some
-  visits would exercise the numerator in both implementations ([#9](https://github.com/laroccaconsulting/kindling/issues/9)).
+  visits would exercise the numerator in both implementations ([#9](https://github.com/laroccaconsulting/suture/issues/9)).
 
 Neither number is "wrong". They are two definitions of the same idea, and this table is exactly
 the kind of thing a quality team needs to understand before comparing a vendor's eCQM report
@@ -431,12 +431,12 @@ with a claims-based dashboard.
 
 ## Reference: HAPI settings
 
-| Setting (env var in `stack/compose.yaml`) | Kindling value | Notes |
+| Setting (env var in `stack/compose.yaml`) | Suture value | Notes |
 |---|---|---|
 | `HAPI_FHIR_CR_ENABLED` | `true` | `$evaluate-measure`, `$cql`, `Library/$evaluate`, `$care-gaps`. |
-| `HAPI_FHIR_CR_CQL_DATA_PROFILE_MODE` | `DECLARED` (HAPI default) | Override with `KINDLING_CQL_PROFILE_MODE`. See step 5; avoid `OFF`. |
-| `HAPI_FHIR_CR_CQL_DATA_TERMINOLOGY_PARAMETER_MODE` | `USE_INLINE_CODES` (HAPI default: `FILTER_IN_MEMORY`) | Override with `KINDLING_CQL_TERMINOLOGY_MODE`. See step 6. |
-| `mem_limit` of the `hapi` service | `4g` (`KINDLING_HAPI_MEM`) | Enough for per-patient evaluation of these measures; whole-population `$evaluate-measure` needs more. |
+| `HAPI_FHIR_CR_CQL_DATA_PROFILE_MODE` | `DECLARED` (HAPI default) | Override with `SUTURE_CQL_PROFILE_MODE`. See step 5; avoid `OFF`. |
+| `HAPI_FHIR_CR_CQL_DATA_TERMINOLOGY_PARAMETER_MODE` | `USE_INLINE_CODES` (HAPI default: `FILTER_IN_MEMORY`) | Override with `SUTURE_CQL_TERMINOLOGY_MODE`. See step 6. |
+| `mem_limit` of the `hapi` service | `4g` (`SUTURE_HAPI_MEM`) | Enough for per-patient evaluation of these measures; whole-population `$evaluate-measure` needs more. |
 | HAPI image | `hapiproject/hapi:v8.12.0-2` | clinical-reasoning 4.13.0, CQL engine 5.4.0. See the [FAQ](../faq.md#cql-on-hapi) for what changed from `v8.12.0-1`. |
 
 ## Known issues

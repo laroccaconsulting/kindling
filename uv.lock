@@ -9,12 +9,12 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "kindling-bulk",
-    "kindling-fhir-load",
-    "kindling-health",
-    "kindling-sof",
-    "kindling-synthea",
-    "kindling-workspace",
+    "suture-bulk",
+    "suture-fhir-load",
+    "suture-health",
+    "suture-sof",
+    "suture-synthea",
+    "suture-workspace",
 ]
 
 [[package]]
@@ -721,139 +721,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/19/74/a633ee74eb36c44aa6d1095e7cc5569bebf04342ee146178e2d36600708b/jsonschema_specifications-2025.9.1.tar.gz", hash = "sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d", size = 32855, upload-time = "2025-09-08T01:34:59.186Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl", hash = "sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe", size = 18437, upload-time = "2025-09-08T01:34:57.871Z" },
-]
-
-[[package]]
-name = "kindling-bulk"
-version = "0.1.0"
-source = { editable = "packages/kindling-bulk" }
-dependencies = [
-    { name = "httpx" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
-
-[[package]]
-name = "kindling-fhir-load"
-version = "0.1.0"
-source = { editable = "packages/kindling-fhir-load" }
-dependencies = [
-    { name = "httpx" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
-
-[[package]]
-name = "kindling-health"
-version = "0.1.0"
-source = { editable = "packages/kindling-health" }
-dependencies = [
-    { name = "duckdb" },
-    { name = "httpx" },
-    { name = "kindling-bulk" },
-    { name = "kindling-fhir-load" },
-    { name = "kindling-sof" },
-    { name = "kindling-synthea" },
-    { name = "pyyaml" },
-]
-
-[package.optional-dependencies]
-dbt = [
-    { name = "dbt-core" },
-    { name = "dbt-duckdb" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "dbt-core", marker = "extra == 'dbt'", specifier = ">=1.10.5,<2" },
-    { name = "dbt-duckdb", marker = "extra == 'dbt'", specifier = ">=1.9" },
-    { name = "duckdb", specifier = ">=1.1" },
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "kindling-bulk", editable = "packages/kindling-bulk" },
-    { name = "kindling-fhir-load", editable = "packages/kindling-fhir-load" },
-    { name = "kindling-sof", editable = "packages/kindling-sof" },
-    { name = "kindling-synthea", editable = "packages/kindling-synthea" },
-    { name = "pyyaml", specifier = ">=6" },
-]
-provides-extras = ["dbt"]
-
-[[package]]
-name = "kindling-sof"
-version = "0.1.0"
-source = { editable = "packages/kindling-sof" }
-dependencies = [
-    { name = "duckdb" },
-    { name = "pyarrow" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "duckdb", specifier = ">=1.1" },
-    { name = "pyarrow", specifier = ">=15" },
-]
-
-[[package]]
-name = "kindling-synthea"
-version = "0.1.0"
-source = { editable = "packages/kindling-synthea" }
-
-[[package]]
-name = "kindling-workspace"
-version = "0.0.0"
-source = { virtual = "." }
-dependencies = [
-    { name = "kindling-bulk" },
-    { name = "kindling-fhir-load" },
-    { name = "kindling-health" },
-    { name = "kindling-sof" },
-    { name = "kindling-synthea" },
-]
-
-[package.dev-dependencies]
-dbt = [
-    { name = "dbt-core" },
-    { name = "dbt-duckdb" },
-]
-dev = [
-    { name = "mypy" },
-    { name = "pytest" },
-    { name = "pytest-httpserver" },
-    { name = "ruff" },
-]
-docs = [
-    { name = "mkdocs-material" },
-]
-portal = [
-    { name = "playwright" },
-    { name = "pytest" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "kindling-bulk", editable = "packages/kindling-bulk" },
-    { name = "kindling-fhir-load", editable = "packages/kindling-fhir-load" },
-    { name = "kindling-health", editable = "packages/kindling-health" },
-    { name = "kindling-sof", editable = "packages/kindling-sof" },
-    { name = "kindling-synthea", editable = "packages/kindling-synthea" },
-]
-
-[package.metadata.requires-dev]
-dbt = [
-    { name = "dbt-core", specifier = ">=1.10.5,<2" },
-    { name = "dbt-duckdb", specifier = ">=1.9" },
-]
-dev = [
-    { name = "mypy", specifier = ">=1.10" },
-    { name = "pytest", specifier = ">=8" },
-    { name = "pytest-httpserver", specifier = ">=1.0" },
-    { name = "ruff", specifier = ">=0.6" },
-]
-docs = [{ name = "mkdocs-material", specifier = ">=9.5" }]
-portal = [
-    { name = "playwright", specifier = ">=1.48" },
-    { name = "pytest", specifier = ">=8" },
 ]
 
 [[package]]
@@ -2132,6 +1999,139 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/5f/d3/3f06a1006f2261d1342aefb3c71eed02f5d4ca5bdbecd86ebc12ad38306e/sqlparse-0.6.0.tar.gz", hash = "sha256:113c35c75365ab9cc9c7231d68c6428fb11c085fc8e9eb1ad659b7ddbf6cd2b9", size = 178477, upload-time = "2026-08-13T19:16:06.396Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d9/50/f00935da0ec7cbf325f8dc4f772ae46fbc7b672dd62876e73f0a94adda57/sqlparse-0.6.0-py3-none-any.whl", hash = "sha256:b861c0288ce2fa56209a9a6412d2e066ac664b3873b89c26c9d8415e8e32996f", size = 50070, upload-time = "2026-08-13T19:16:04.062Z" },
+]
+
+[[package]]
+name = "suture-bulk"
+version = "0.1.0"
+source = { editable = "packages/suture-bulk" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
+
+[[package]]
+name = "suture-fhir-load"
+version = "0.1.0"
+source = { editable = "packages/suture-fhir-load" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
+
+[[package]]
+name = "suture-health"
+version = "0.1.0"
+source = { editable = "packages/suture-health" }
+dependencies = [
+    { name = "duckdb" },
+    { name = "httpx" },
+    { name = "pyyaml" },
+    { name = "suture-bulk" },
+    { name = "suture-fhir-load" },
+    { name = "suture-sof" },
+    { name = "suture-synthea" },
+]
+
+[package.optional-dependencies]
+dbt = [
+    { name = "dbt-core" },
+    { name = "dbt-duckdb" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dbt-core", marker = "extra == 'dbt'", specifier = ">=1.10.5,<2" },
+    { name = "dbt-duckdb", marker = "extra == 'dbt'", specifier = ">=1.9" },
+    { name = "duckdb", specifier = ">=1.1" },
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "suture-bulk", editable = "packages/suture-bulk" },
+    { name = "suture-fhir-load", editable = "packages/suture-fhir-load" },
+    { name = "suture-sof", editable = "packages/suture-sof" },
+    { name = "suture-synthea", editable = "packages/suture-synthea" },
+]
+provides-extras = ["dbt"]
+
+[[package]]
+name = "suture-sof"
+version = "0.1.0"
+source = { editable = "packages/suture-sof" }
+dependencies = [
+    { name = "duckdb" },
+    { name = "pyarrow" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "duckdb", specifier = ">=1.1" },
+    { name = "pyarrow", specifier = ">=15" },
+]
+
+[[package]]
+name = "suture-synthea"
+version = "0.1.0"
+source = { editable = "packages/suture-synthea" }
+
+[[package]]
+name = "suture-workspace"
+version = "0.0.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "suture-bulk" },
+    { name = "suture-fhir-load" },
+    { name = "suture-health" },
+    { name = "suture-sof" },
+    { name = "suture-synthea" },
+]
+
+[package.dev-dependencies]
+dbt = [
+    { name = "dbt-core" },
+    { name = "dbt-duckdb" },
+]
+dev = [
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "pytest-httpserver" },
+    { name = "ruff" },
+]
+docs = [
+    { name = "mkdocs-material" },
+]
+portal = [
+    { name = "playwright" },
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "suture-bulk", editable = "packages/suture-bulk" },
+    { name = "suture-fhir-load", editable = "packages/suture-fhir-load" },
+    { name = "suture-health", editable = "packages/suture-health" },
+    { name = "suture-sof", editable = "packages/suture-sof" },
+    { name = "suture-synthea", editable = "packages/suture-synthea" },
+]
+
+[package.metadata.requires-dev]
+dbt = [
+    { name = "dbt-core", specifier = ">=1.10.5,<2" },
+    { name = "dbt-duckdb", specifier = ">=1.9" },
+]
+dev = [
+    { name = "mypy", specifier = ">=1.10" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-httpserver", specifier = ">=1.0" },
+    { name = "ruff", specifier = ">=0.6" },
+]
+docs = [{ name = "mkdocs-material", specifier = ">=9.5" }]
+portal = [
+    { name = "playwright", specifier = ">=1.48" },
+    { name = "pytest", specifier = ">=8" },
 ]
 
 [[package]]

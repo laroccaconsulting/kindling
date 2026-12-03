@@ -1,6 +1,6 @@
-# eCQM content Kindling knows how to run. Manifests, not copies (PLAN.md §4.4): every file is
+# eCQM content Suture knows how to run. Manifests, not copies (PLAN.md §4.4): every file is
 # fetched from its upstream source at a pinned revision, and value sets are expanded from VSAC
-# with the user's own UMLS key. Nothing listed here is redistributed by Kindling.
+# with the user's own UMLS key. Nothing listed here is redistributed by Suture.
 #
 #   uv run python scripts/ecqm.py fetch        # see docs/guides/first-ecqm.md
 
@@ -29,7 +29,7 @@ qicore:
   version: 6.0.0
   url: https://packages.fhir.org/hl7.fhir.us.qicore/6.0.0
 
-# The measures' own Measurement Period is calendar 2026; Synthea data generated with Kindling's
+# The measures' own Measurement Period is calendar 2026; Synthea data generated with Suture's
 # default reference date (2026-01-01) is complete through 2025, so that is what we evaluate.
 measurement_period:
   start: "2025-01-01"
@@ -45,7 +45,7 @@ measures:
     bundle: bundles/mat/CMS165FHIR-R2-MeasureExport/CMS165FHIR-v0.5.000-FHIR.json
     tests: input/tests/measure/CMS165FHIRControllingHighBloodPressure
     tuva: null  # Tuva Quality Measures 1.0 does not implement CMS165
-    # Known issues, shown on the portal's measure page (`kindling portal`).
+    # Known issues, shown on the portal's measure page (`suture portal`).
     notes:
       - issue: 3
         text: >-

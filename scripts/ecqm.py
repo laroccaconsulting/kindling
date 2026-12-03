@@ -1,4 +1,4 @@
-"""Run CMS eCQMs (CQL, QI-Core) on the Kindling stack's HAPI FHIR server.
+"""Run CMS eCQMs (CQL, QI-Core) on the Suture stack's HAPI FHIR server.
 
     uv run python scripts/ecqm.py fetch                 # pinned upstream content + QI-Core package
     uv run python scripts/ecqm.py valuesets             # expand value sets from VSAC (UMLS_API_KEY)
@@ -10,7 +10,7 @@
     uv run python scripts/ecqm.py trace                 # explain everyone in the Initial Population
 
 Measures and their upstream sources are listed in content/ecqm.yaml. The walkthrough is
-docs/guides/first-ecqm.md. Everything downloaded or produced goes under .kindling/ecqm/.
+docs/guides/first-ecqm.md. Everything downloaded or produced goes under .suture/ecqm/.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "content" / "ecqm.yaml"
-DATA = Path(os.environ.get("KINDLING_DATA_DIR", ROOT / ".kindling")) / "ecqm"
+DATA = Path(os.environ.get("SUTURE_DATA_DIR", ROOT / ".suture")) / "ecqm"
 SOURCES = DATA / "sources"
 MEASURES = DATA / "measures"
 VALUESETS = DATA / "valuesets"
@@ -47,7 +47,7 @@ TRACES = DATA / "traces"
 
 US_CORE = "http://hl7.org/fhir/us/core/StructureDefinition/"
 # Marks what `prepare` changed, so it can be found (and undone) later.
-TAG_SYSTEM = "urn:kindling:ecqm-prepare"
+TAG_SYSTEM = "urn:suture:ecqm-prepare"
 POPULATIONS = [
     "initial-population",
     "denominator",
@@ -614,7 +614,7 @@ def prepare_resource(
 
 
 def cmd_prepare(args: argparse.Namespace) -> None:
-    from kindling_bulk import bulk_export
+    from suture_bulk import bulk_export
 
     mapping = qicore_mapping(manifest())
     types = sorted({json.loads(p.read_text())["type"] for p in _profile_files(mapping)})
@@ -671,7 +671,7 @@ def _profile_files(mapping: dict[str, str]) -> list[Path]:
 
 
 def tuva_counts(measure_id: str) -> dict[str, Any] | None:
-    warehouse = ROOT / ".kindling" / "warehouse" / "kindling.duckdb"
+    warehouse = ROOT / ".suture" / "warehouse" / "suture.duckdb"
     if not warehouse.exists():
         return None
     import duckdb
@@ -690,7 +690,7 @@ def tuva_counts(measure_id: str) -> dict[str, Any] | None:
 def patient_ids(c: httpx.Client, base_url: str) -> list[str]:
     ids = [r["id"] for r in search_all(c, "Patient", {"_count": 1000, "_elements": "id"})]
     if len(ids) < count(c, "Patient"):  # HAPI paging can stop early; fall back to $export
-        from kindling_bulk import bulk_export
+        from suture_bulk import bulk_export
 
         export = bulk_export(base_url, DATA / "patients-export", types=["Patient"])
         ids = [
@@ -981,7 +981,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--fhir-url",
-        default=os.environ.get("KINDLING_FHIR_URL", "http://localhost:8080/fhir"),
+        default=os.environ.get("SUTURE_FHIR_URL", "http://localhost:8080/fhir"),
         help="FHIR server base URL (default: %(default)s)",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)

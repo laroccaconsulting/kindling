@@ -1,4 +1,4 @@
-# Kindling: Vision and Plan
+# Suture: Vision and Plan
 
 ## 1. The problem
 
@@ -19,12 +19,12 @@ little guidance on putting them together:
 - **Nobody tests the combination.** Each project tests itself. No one tests
   "Synthea vX → HAPI vY → Tuva vZ → CMS165 via clinical-reasoning vW" as a whole.
 
-**Kindling's job is to own the seams.** It explains them, automates them, tests them
+**Suture's job is to own the seams.** It explains them, automates them, tests them
 and runs them in public.
 
 ## 2. Who it's for
 
-| Persona | What they need from Kindling |
+| Persona | What they need from Suture |
 |---|---|
 | **Health system / payer data team** | A clear path from source data to FHIR to analytics marts and quality measures, and evidence that it works on their warehouse. |
 | **Quality / informatics team** | A way to run and debug eCQMs and CDS content locally, see *why* a patient is in or out of a population, and compare against SQL implementations. |
@@ -85,7 +85,7 @@ flowchart LR
   TUVA -. cross-check .- MR
 ```
 
-The story Kindling tells, in order:
+The story Suture tells, in order:
 
 1. **Generate** realistic patients (Synthea) and pull in public claims datasets.
 2. **Store** them in a FHIR server, validated against US Core, with terminology services.
@@ -99,7 +99,7 @@ The story Kindling tells, in order:
    the same measures. When the two disagree, the reason teaches you something about the
    measure, the data or the engine.
 
-Point 5 is Kindling's signature feature. No one else shows the same measure computed two
+Point 5 is Suture's signature feature. No one else shows the same measure computed two
 independent ways on the same data with the differences explained.
 
 ## 4. What we build
@@ -138,9 +138,9 @@ Docker Compose with **profiles**, so people start only what they need:
 A single entry point:
 
 ```bash
-pipx install kindling-health
-kindling up --profile analytics --patients 1000
-kindling open dashboards
+pipx install suture-health
+suture up --profile analytics --patients 1000
+suture open dashboards
 ```
 
 Every image is pinned by digest. A `stack/matrix.yaml` file lists the certified version
@@ -148,29 +148,29 @@ combinations, and CI runs the full set of walkthroughs against each one on every
 
 ### 4.3 Python glue libraries (`packages/`, published to PyPI)
 
-A `uv` workspace publishing independent packages under the `kindling-` prefix. `kindling`
-itself is taken on PyPI; `kindling-health`, `kindling-cql` and `kindling-fhir` were free
+A `uv` workspace publishing independent packages under the `suture-` prefix. `suture`
+itself is taken on PyPI; `suture-health`, `suture-cql` and `suture-fhir` were free
 at the time of writing and should be reserved early. Each package does one job and has no
-stack dependency, so enterprises can use them without the rest of Kindling.
+stack dependency, so enterprises can use them without the rest of Suture.
 
 | Package | Job |
 |---|---|
-| `kindling-health` | CLI and orchestrator (`kindling up/load/run/open`), a thin umbrella. |
-| `kindling-synthea` | Run Synthea reproducibly (seeded, pinned JAR, config presets for population, modules, claims exporters) from Python. |
-| `kindling-fhir-load` | Load bundles into *any* FHIR server correctly: dependency ordering (practitioner/org bundles first), transaction vs. batch, reference rewriting, retries, `$import` where supported, progress reporting. |
-| `kindling-bulk` | Bulk Data `$export` client (kick-off, polling, auth) → NDJSON → Parquet. |
-| `kindling-sof` | SQL-on-FHIR v2 ViewDefinition runner targeting DuckDB (and other SQL engines), plus a library of views that produce **Tuva input-layer tables** from FHIR. Evaluate and reuse existing work (Tuva's FHIR connectors, Pathling, Google FHIR Data Pipes) before building. |
-| `kindling-cql` | **One API over many CQL engines.** See below. |
-| `kindling-content` | Fetch, pin and package CQL/measure content from upstream repos; expand value sets through VSAC using the *user's* UMLS key; build FHIR NPM packages; never redistribute restricted content. |
-| `kindling-terminology` | Helpers for loading code systems and value sets into a terminology server, with licensing checks built in. |
+| `suture-health` | CLI and orchestrator (`suture up/load/run/open`), a thin umbrella. |
+| `suture-synthea` | Run Synthea reproducibly (seeded, pinned JAR, config presets for population, modules, claims exporters) from Python. |
+| `suture-fhir-load` | Load bundles into *any* FHIR server correctly: dependency ordering (practitioner/org bundles first), transaction vs. batch, reference rewriting, retries, `$import` where supported, progress reporting. |
+| `suture-bulk` | Bulk Data `$export` client (kick-off, polling, auth) → NDJSON → Parquet. |
+| `suture-sof` | SQL-on-FHIR v2 ViewDefinition runner targeting DuckDB (and other SQL engines), plus a library of views that produce **Tuva input-layer tables** from FHIR. Evaluate and reuse existing work (Tuva's FHIR connectors, Pathling, Google FHIR Data Pipes) before building. |
+| `suture-cql` | **One API over many CQL engines.** See below. |
+| `suture-content` | Fetch, pin and package CQL/measure content from upstream repos; expand value sets through VSAC using the *user's* UMLS key; build FHIR NPM packages; never redistribute restricted content. |
+| `suture-terminology` | Helpers for loading code systems and value sets into a terminology server, with licensing checks built in. |
 
-#### `kindling-cql` in more detail
+#### `suture-cql` in more detail
 
 The CQL world has good engines, but each has its own data-access plumbing and its own
-way of being invoked. `kindling-cql` hides that behind one interface:
+way of being invoked. `suture-cql` hides that behind one interface:
 
 ```python
-from kindling_cql import Measure, backends
+from suture_cql import Measure, backends
 
 m = Measure.from_package("ecqm-content-qicore-2025", "CMS165")
 report = m.evaluate(
@@ -208,12 +208,12 @@ revisions:
 - Community measures in the Tuva/OHDSI world, where CQL versions exist.
 
 Each entry records the license, FHIR version, required value sets and whether VSAC access
-is needed. We also add Kindling-authored **test fixtures**: small Synthea cohorts tuned so
+is needed. We also add Suture-authored **test fixtures**: small Synthea cohorts tuned so
 that every population of a measure has patients in it.
 
 ### 4.5 Hosted reference implementation (`deploy/`)
 
-Go-live checklist and runbook draft: [`deploy/RUNBOOK.md`](https://github.com/laroccaconsulting/kindling/blob/main/deploy/RUNBOOK.md).
+Go-live checklist and runbook draft: [`deploy/RUNBOOK.md`](https://github.com/laroccaconsulting/suture/blob/main/deploy/RUNBOOK.md).
 
 The budget is **$10–20/month on AWS**, so the design is **"compute in CI, serve
 cheaply"** ([ADR 0004](decisions/0004-low-cost-aws-hosting.md)):
@@ -247,8 +247,8 @@ person can use.
 
 ### Phase 1: "Zero to dashboard" MVP (weeks 3–8)
 - `stack/` `core` + `analytics` profiles.
-- `kindling-synthea`, `kindling-fhir-load`, `kindling-bulk` v0.1.
-- FHIR → Tuva input layer path (via `kindling-sof` or an existing Tuva connector, per ADR).
+- `suture-synthea`, `suture-fhir-load`, `suture-bulk` v0.1.
+- FHIR → Tuva input layer path (via `suture-sof` or an existing Tuva connector, per ADR).
 - Tuva running on DuckDB, with starter Superset dashboards stored as code (exported asset
   bundles).
 - Walkthrough #1 and a CI job that runs it end-to-end on every push.
@@ -257,7 +257,7 @@ person can use.
 patients in under 30 minutes on a laptop.
 
 **Status (2026-09-25): working end to end at 100 patients.** Pipeline, CI workflows,
-Superset dashboard and the first walkthrough are in place. `kindling-sof` passes all 144
+Superset dashboard and the first walkthrough are in place. `suture-sof` passes all 144
 SQL on FHIR conformance cases. Still to do: measure 1,000 patients in CI (loading alone is
 ~30 min, so the "under 30 minutes" target will need `$import` or parallel loading).
 
@@ -268,19 +268,19 @@ SQL on FHIR conformance cases. Still to do: measure 1,000 patients in CI (loadin
 value sets from VSAC with the user's UMLS key, runs the MADiE test cases, prepares Synthea data for
 QI-Core retrieves and evaluates on HAPI; walkthrough #2 is
 [Your first eCQM](guides/first-ecqm.md), with a first CQL vs. Tuva comparison (CMS68 / MIPS 130).
-Follow-ups are tracked as GitHub issues: upstream reports (CMS165 defect [#3](https://github.com/laroccaconsulting/kindling/issues/3), HAPI
-period precision [#4](https://github.com/laroccaconsulting/kindling/issues/4) and paging [#5](https://github.com/laroccaconsulting/kindling/issues/5), engine memory [#6](https://github.com/laroccaconsulting/kindling/issues/6), Tuva CQM130
-[#7](https://github.com/laroccaconsulting/kindling/issues/7)); other CQL engines [#8](https://github.com/laroccaconsulting/kindling/issues/8); a curated cohort [#9](https://github.com/laroccaconsulting/kindling/issues/9); packaging as
-`kindling-content` / `kindling-cql` [#10](https://github.com/laroccaconsulting/kindling/issues/10); reproducible Synthea output [#11](https://github.com/laroccaconsulting/kindling/issues/11); and
-version upgrades [#12](https://github.com/laroccaconsulting/kindling/issues/12).
+Follow-ups are tracked as GitHub issues: upstream reports (CMS165 defect [#3](https://github.com/laroccaconsulting/suture/issues/3), HAPI
+period precision [#4](https://github.com/laroccaconsulting/suture/issues/4) and paging [#5](https://github.com/laroccaconsulting/suture/issues/5), engine memory [#6](https://github.com/laroccaconsulting/suture/issues/6), Tuva CQM130
+[#7](https://github.com/laroccaconsulting/suture/issues/7)); other CQL engines [#8](https://github.com/laroccaconsulting/suture/issues/8); a curated cohort [#9](https://github.com/laroccaconsulting/suture/issues/9); packaging as
+`suture-content` / `suture-cql` [#10](https://github.com/laroccaconsulting/suture/issues/10); reproducible Synthea output [#11](https://github.com/laroccaconsulting/suture/issues/11); and
+version upgrades [#12](https://github.com/laroccaconsulting/suture/issues/12).
 - `quality` profile: HAPI clinical-reasoning plus Blaze.
-- `kindling-content` pulling a starter set of about 5 eCQMs with VSAC expansion via the
+- `suture-content` pulling a starter set of about 5 eCQMs with VSAC expansion via the
   user's UMLS key. Start with measures Tuva also implements, so the CQL vs. SQL
   cross-check has something to compare. Tuva Quality Measures 1.0 ships CMS347 / MIPS 438
   (statin therapy), CMS68 / MIPS 130 (current medications), MIPS 131 (pain assessment)
   and the Part D adherence and statin measures. It no longer ships CMS165, so CMS165 is a
   CQL-only walkthrough.
-- `kindling-cql` v0.1 with the `FhirServer` and `JavaEngine` backends.
+- `suture-cql` v0.1 with the `FhirServer` and `JavaEngine` backends.
 - Parity harness v1, with the parity table published on the site.
 - Walkthroughs #2 and #3 (CQL vs. Tuva SQL cross-check).
 - CQL authoring dev container (VS Code CQL extension, translator, test runner).
@@ -290,7 +290,7 @@ and SQL agree and why they differ.
 
 ### Phase 3: Clinical and apps (weeks 14–20)
 - `clinical` profile: Medplum, Keycloak with SMART, a SMART launcher, sample SMART apps.
-- CDS Hooks service backed by `kindling-cql` (reusing CDS Connect content).
+- CDS Hooks service backed by `suture-cql` (reusing CDS Connect content).
 - `ehr-legacy` profile with OpenEMR/OpenMRS, and a guide on "FHIR-native vs. FHIR-facade
   EHRs" covering how to get Synthea data into each (e.g. via C-CDA import).
 - Inferno test runs against the stack, published as a conformance snapshot.
@@ -306,7 +306,7 @@ and SQL agree and why they differ.
 
 ### Phase 5: Enterprise adoption (week 20+)
 - Walkthrough #6: warehouse adapters (Postgres, Snowflake, Databricks, BigQuery).
-- `kindling-cql` `JsEngine` backend, and the research `Sql` backend.
+- `suture-cql` `JsEngine` backend, and the research `Sql` backend.
 - OMOP bridge guide (FHIR ↔ OMOP, Tuva ↔ OMOP) for OHDSI shops.
 - Payer track: CARIN BB, claims data (CMS synthetic claims, SynPUF) → Tuva, and the
   Da Vinci IGs worth knowing.
@@ -316,7 +316,7 @@ and SQL agree and why they differ.
 ## 6. Repository layout (target)
 
 ```
-kindling/
+suture/
 ├── README.md
 ├── docs/                 # MkDocs site: concepts, walkthroughs, landscape, ADRs
 │   ├── PLAN.md
@@ -324,16 +324,16 @@ kindling/
 │   └── decisions/
 ├── catalog/              # one YAML per upstream tool → generates landscape pages
 ├── stack/                # docker compose profiles, configs, matrix.yaml
-├── packages/             # uv workspace of kindling-* PyPI packages
-│   ├── kindling-health/
-│   ├── kindling-synthea/
-│   ├── kindling-fhir-load/
-│   ├── kindling-bulk/
-│   ├── kindling-sof/
-│   ├── kindling-cql/
-│   └── kindling-content/
+├── packages/             # uv workspace of suture-* PyPI packages
+│   ├── suture-health/
+│   ├── suture-synthea/
+│   ├── suture-fhir-load/
+│   ├── suture-bulk/
+│   ├── suture-sof/
+│   ├── suture-cql/
+│   └── suture-content/
 ├── content/              # manifests pointing at upstream CQL/measure content + fixtures
-├── dbt/                  # dbt project wiring Tuva to Kindling's input layer
+├── dbt/                  # dbt project wiring Tuva to Suture's input layer
 ├── deploy/               # hosted reference: terraform, helm, runbooks
 └── tests/integration/    # walkthrough-as-test suites run on every push, per matrix entry
 ```
@@ -346,7 +346,7 @@ kindling/
   certified only after the end-to-end suite passes on it. Every entry records the date it
   was last verified.
 - **Upstream first.** Bugs found in engines, servers or Tuva go upstream with a minimal
-  repro; Kindling carries a documented workaround only until the fix is released.
+  repro; Suture carries a documented workaround only until the fix is released.
 - **Deterministic data.** Synthea runs are seeded, so results (measure counts, dashboard
   numbers) are reproducible and can be asserted on in tests.
 
@@ -359,15 +359,15 @@ kindling/
 | **Resource footprint** (several JVMs) | Profiles; publish RAM numbers; a `lite` path using Blaze + DuckDB. |
 | **Public demo abuse or cost** | $20/month hard budget: precompute in CI, stateless spot instance, read-only API, Caddy rate limits, AWS Budgets alerts, and a scheduled overnight stop as the fallback. |
 | **4 GB demo box is tight** | Small population (~1k), capped HAPI heap, swap, slim Superset; heavy engines only in local/Codespaces. |
-| **Correctness claims** | State plainly that Kindling is *not* a certified measure calculator. The parity table shows agreement, not certification. |
-| **Scope creep** | Personas and phases gate the work; the landscape catalog can list a tool without Kindling integrating it. |
+| **Correctness claims** | State plainly that Suture is *not* a certified measure calculator. The parity table shows agreement, not certification. |
+| **Scope creep** | Personas and phases gate the work; the landscape catalog can list a tool without Suture integrating it. |
 | **Maintainer bandwidth** | Each package is small and independent; build a contributor path through catalog entries and walkthrough fixes; seek sponsorship (see below). |
 
 ## 9. Community and sustainability
 
 - Build in the open; publish the roadmap as GitHub Projects milestones for each phase.
 - Engage upstream communities early: Synthea, Tuva, cqframework/HL7 CQI, HAPI, Medplum,
-  OHDSI and SQL on FHIR. Kindling should feel like a friend to these projects, not a fork.
+  OHDSI and SQL on FHIR. Suture should feel like a friend to these projects, not a fork.
 - Show up where the audience already is: HL7 Connectathons (the Clinical Reasoning and
   DEQM tracks are natural fits), chat.fhir.org, the Tuva community Slack, and OHDSI
   working groups.
