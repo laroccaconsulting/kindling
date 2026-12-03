@@ -240,7 +240,10 @@ def test_build_with_ecqm_results(settings: Settings) -> None:
     }
     assert m1["trace"][1]["refs"] == ["Encounter/e1"]  # the ValueSet ref is dropped
     assert {t["measure_id"] for t in page["tuva_measures"]} == {"CQM130", "CQM438"}
-    assert read(out, f"patients/{P2}.json")["measures"][0]["trace"] is None
+    p2_m1 = read(out, f"patients/{P2}.json")["measures"][0]
+    assert p2_m1["trace"] is None
+    # Tuva never considered p2 for CQM130: all-zero flags, so the page can show the disagreement.
+    assert p2_m1["tuva"] == {**m1["tuva"], "denominator": 0}
 
     measures = read(out, "measures.json")
     assert measures["period"] == {"start": "2025-01-01", "end": "2025-12-31"}
@@ -270,6 +273,45 @@ def test_build_with_ecqm_results(settings: Settings) -> None:
 
     everything = "".join(p.read_text() for p in out.rglob("*.json"))
     assert "SECRET" not in everything and "expansion" not in everything
+
+
+def test_views_json(settings: Settings) -> None:
+    portal.build(settings, log=lambda m: None)
+    views = read(settings.data / "portal", "views.json")
+    cond = views["fhir.condition"]
+    assert cond["resource"] == "Condition"
+    assert {
+        "name": "code_code",
+        "path": "code.coding.first().code",
+        "type": "code",
+        "for_each": None,
+    } in cond["columns"]
+    assert cond["definition"]["resourceType"].endswith("ViewDefinition")
+
+
+def test_view_columns_follow_for_each() -> None:
+    cols = portal.view_columns(
+        [
+            {"column": [{"name": "id", "path": "getResourceKey()"}]},
+            {
+                "forEach": "component",
+                "column": [{"name": "code", "path": "code.coding.first().code", "type": "code"}],
+                "select": [{"forEachOrNull": "value", "column": [{"name": "v", "path": "value"}]}],
+            },
+            {
+                "unionAll": [
+                    {"column": [{"name": "a", "path": "x"}]},
+                    {"column": [{"name": "a", "path": "y"}]},
+                ]
+            },
+        ]
+    )
+    assert [(c["name"], c["path"], c["for_each"]) for c in cols] == [
+        ("id", "getResourceKey()", None),
+        ("code", "code.coding.first().code", "component"),
+        ("v", "value", "component → value"),
+        ("a", "x", None),
+    ]
 
 
 def test_build_without_ecqm_results(settings: Settings) -> None:

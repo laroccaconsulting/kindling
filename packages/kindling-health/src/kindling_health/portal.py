@@ -47,81 +47,63 @@ NOT_PATIENT_DATA = {"ValueSet", "CodeSystem", "ConceptMap", "Library", "Measure"
 # Per-patient tables: (table, patient column, order by, {column name: SQL expression}).
 # Columns are picked for readability; the first is the row's id.
 Table = tuple[str, str, str, dict[str, str]]
+
+
+def _cols(*names: str) -> dict[str, str]:
+    return {n: n for n in names}
+
+
 SOF_TABLES: list[Table] = [
+    # SQL-on-FHIR columns keep their ViewDefinition names, so the page can show where each comes from.
     (
         "fhir.encounter",
         "patient_id",
         "period_start",
-        {
-            "id": "id",
-            "start": "period_start",
-            "class": "class_code",
-            "type": "type_display",
-            "reason": "reason_display",
-            "provider": "service_provider_name",
-        },
+        _cols("id", "period_start", "class_code", "type_display", "reason_display", "service_provider_name"),
     ),
     (
         "fhir.condition",
         "patient_id",
         "onset_datetime",
-        {
-            "id": "id",
-            "onset": "onset_datetime",
-            "code": "code_code",
-            "display": "code_display",
-            "status": "clinical_status",
-            "abated": "abatement_datetime",
-        },
+        _cols("id", "onset_datetime", "code_code", "code_display", "clinical_status", "abatement_datetime"),
     ),
     (
         "fhir.observation",
         "patient_id",
         "effective_datetime",
-        {
-            "id": "id",
-            "effective": "effective_datetime",
-            "category": "category",
-            "display": "code_display",
-            "value": "coalesce(trim(cast(round(value_quantity, 2) as varchar) || ' ' || coalesce(value_unit, '')), "
-            "value_code_display, value_string, cast(value_boolean as varchar))",
-        },
+        _cols(
+            "id",
+            "effective_datetime",
+            "category",
+            "code_display",
+            "value_quantity",
+            "value_unit",
+            "value_code_display",
+        ),
     ),
     (
         "fhir.medication_request",
         "patient_id",
         "authored_on",
-        {
-            "id": "id",
-            "authored": "authored_on",
-            "medication": "medication_display",
-            "status": "status",
-        },
+        _cols("id", "authored_on", "medication_display", "status"),
     ),
     (
         "fhir.procedure",
         "patient_id",
         "performed_start",
-        {"id": "id", "performed": "performed_start", "code": "code_code", "display": "code_display"},
+        _cols("id", "performed_start", "code_code", "code_display"),
     ),
     (
         "fhir.immunization",
         "patient_id",
         "occurrence_datetime",
-        {"id": "id", "date": "occurrence_datetime", "vaccine": "vaccine_display"},
+        _cols("id", "occurrence_datetime", "vaccine_display"),
     ),
     (
         "fhir.explanation_of_benefit",
         "patient_id",
         "billable_start",
-        {
-            "id": "id",
-            "start": "billable_start",
-            "type": "claim_type",
-            "payer": "payer_name",
-            "submitted": "total_submitted",
-            "paid": "payment_amount",
-        },
+        _cols("id", "billable_start", "claim_type", "payer_name", "total_submitted", "payment_amount"),
     ),
 ]
 TUVA_TABLES: list[Table] = [
@@ -200,6 +182,35 @@ TUVA_TABLES: list[Table] = [
         },
     ),
 ]
+
+
+def view_columns(select: list[dict[str, Any]], for_each: str | None = None) -> list[dict[str, Any]]:
+    """A ViewDefinition's columns, flattened: each column's FHIRPath, and the `forEach` (if any)
+    it's evaluated inside, which is what makes one resource become several rows."""
+    out: list[dict[str, Any]] = []
+    for sel in select:
+        ctx = sel.get("forEach") or sel.get("forEachOrNull")
+        here = " → ".join(p for p in (for_each, ctx) if p) or None
+        for col in sel.get("column", []):
+            out.append({"name": col["name"], "path": col["path"], "type": col.get("type"), "for_each": here})
+        out += view_columns(sel.get("select", []), here)
+        # unionAll branches produce the same columns; show the first branch's paths.
+        out += view_columns(sel.get("unionAll", [])[:1], here)
+    return out
+
+
+def views_doc(definitions: Iterable[dict[str, Any]], schema: str = "fhir") -> dict[str, Any]:
+    """views.json: how each SQL-on-FHIR table is made, keyed by table name."""
+    return {
+        f"{schema}.{d['name']}": {
+            "resource": d.get("resource"),
+            "title": d.get("title"),
+            "description": d.get("description"),
+            "columns": view_columns(d.get("select", [])),
+            "definition": d,
+        }
+        for d in definitions
+    }
 
 
 def _print(msg: str) -> None:
@@ -347,6 +358,7 @@ def build(
     wh = Warehouse(s.warehouse)
     try:
         counts = _build_json(s, wh, report, out)
+        _views(out)
         measures = _measures(wh, specs, reports, manifest)
         n_patients = _patients(wh, specs, reports, measures, ecqm_dir, out)
         write_json(out / "measures.json", measures)
@@ -379,6 +391,13 @@ def _build_json(s: Settings, wh: Warehouse, report: Path | None, out: Path) -> d
     }
     write_json(out / "build.json", doc)
     return {"sof_tables": len(doc["sof"]), "tuva_tables": len(doc["tuva"])}
+
+
+def _views(out: Path) -> None:
+    """The ViewDefinitions `kindling run flatten` used (kindling-sof's bundled US Core set)."""
+    from kindling_sof import runner
+
+    write_json(out / "views.json", views_doc(v.definition for v in runner.bundled_views("us_core")))
 
 
 def _tuva_counts(wh: Warehouse) -> dict[str, dict[str, Any]]:
@@ -466,6 +485,7 @@ def _patients(
     sof = {t[0]: wh.per_patient(t) for t in SOF_TABLES if wh.has(t[0])}
     tuva = {t[0]: wh.per_patient(t) for t in TUVA_TABLES if wh.has(t[0])}
     flags = _tuva_flags(wh)
+    tuva_names = {t["measure_id"]: t["name"] for t in measures["tuva"]}
     members = {
         key: {code: set(pids) for code, pids in (rep.get("patients") or {}).items()}
         for key, rep in reports.items()
@@ -507,7 +527,7 @@ def _patients(
                     "title": m["title"],
                     "populations": [c for c in POPULATIONS if c in reached[key]],
                     "trace": load_trace(ecqm_dir / "traces" / key / f"{pid}.json"),
-                    "tuva": mine.get(paired) if paired else None,
+                    "tuva": _paired_flags(mine, paired, tuva_names),
                 }
             )
         write_json(
@@ -522,6 +542,22 @@ def _patients(
         )
     write_json(out / "patients.json", listing)
     return len(listing)
+
+
+def _paired_flags(
+    mine: dict[str, dict[str, Any]], paired: str | None, names: dict[str, str]
+) -> dict[str, Any] | None:
+    """A patient's flags in the Tuva measure paired with a CQL one. Tuva only has rows for the
+    patients it considered, so anyone else gets all-zero flags (if Tuva ran that measure at all)."""
+    if not paired or paired not in names:
+        return None
+    return mine.get(paired) or {
+        "measure_id": paired,
+        "name": names[paired],
+        "denominator": 0,
+        "numerator": 0,
+        "exclusion": 0,
+    }
 
 
 def _measure_page(
