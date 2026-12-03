@@ -1,11 +1,11 @@
-"""Give anonymous visitors (Superset's Public role) view-only access to Kindling's dashboards.
+"""Give anonymous visitors (Superset's Public role) view-only access to Suture's dashboards.
 
-    python /app/kindling/public_role.py
+    python /app/suture/public_role.py
 
-Run on every start when KINDLING_SUPERSET_PUBLIC=1, after the assets are imported. Instead of
+Run on every start when SUTURE_SUPERSET_PUBLIC=1, after the assets are imported. Instead of
 copying Gamma (PUBLIC_ROLE_LIKE), which can create and save charts, open Explore and parts of SQL
 Lab, the role gets an explicit list: view dashboards and their charts, apply dashboard filters,
-and read the datasets in the Kindling warehouse, nothing else. The warehouse connection itself
+and read the datasets in the Suture warehouse, nothing else. The warehouse connection itself
 is locked down too (DuckDB `enable_external_access=false`), because anyone who can read a chart's
 data can send the chart-data API their own SQL expressions.
 """
@@ -26,7 +26,7 @@ PERMISSIONS = [
     ("can_read", "DashboardPermalinkRestApi"),
     ("menu_access", "Dashboards"),
 ]
-DATABASE = "Kindling warehouse (DuckDB)"
+DATABASE = "Suture warehouse (DuckDB)"
 
 
 def main() -> None:

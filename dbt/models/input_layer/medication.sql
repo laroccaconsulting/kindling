@@ -31,7 +31,7 @@ select
   , cast(mr.days_supply as double) as days_supply
   , cast(mr.requester_id as varchar) as practitioner_id
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from mr
 left join {{ ref('int_rxnorm_to_ndc') }} as ndc
     on mr.med_system = 'http://www.nlm.nih.gov/research/umls/rxnorm'

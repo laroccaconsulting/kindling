@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Patient · Kindling</title>
-  <meta name="description" content="One synthetic patient at every layer of the Kindling stack.">
-  <link rel="stylesheet" href="assets/kindling.css">
+  <title>Patient · Suture</title>
+  <meta name="description" content="One synthetic patient at every layer of the Suture stack.">
+  <link rel="stylesheet" href="assets/suture.css">
 </head>
 <body>
 <main id="content"><p class="muted">Loading…</p></main>
@@ -73,7 +73,7 @@
       ${page ? section("tuva", 4, "Tuva", tables(page.tuva, false) + tuvaMeasures(page.tuva_measures), "the core data model and Tuva's measures") : ""}
       ${page ? section("cql", 5, "CQL", page.measures.length ? page.measures.map(measureCard).join("") : NO_ECQM, "CMS eCQMs, and why") : ""}
       ${section("superset", 6, "Superset", `<p>The population this patient belongs to, charted. <a href="dashboards.html">Open the dashboards</a> or
-        <a href="${esc(supersetUrl(config))}/superset/dashboard/kindling-overview/" target="_blank" rel="noopener">go straight to Superset ↗</a>.</p>`)}
+        <a href="${esc(supersetUrl(config))}/superset/dashboard/suture-overview/" target="_blank" rel="noopener">go straight to Superset ↗</a>.</p>`)}
     `;
     loadFhir(Boolean(p));
   }
@@ -129,8 +129,8 @@
     resource type into a flat table: each column is a <a href="https://hl7.org/fhirpath/">FHIRPath</a> expression
     evaluated on every resource, and <code>forEach</code> makes one row per repeating element (each component of a blood
     pressure, each line of a claim). <code>getResourceKey()</code> and <code>getReferenceKey(Patient)</code> are SQL on
-    FHIR's functions for the ids that join tables. Kindling runs these views over the Bulk $export with
-    <code>kindling-sof</code> into DuckDB. Open <em>How this table is made</em> under a table, and click an id to see
+    FHIR's functions for the ids that join tables. Suture runs these views over the Bulk $export with
+    <code>suture-sof</code> into DuckDB. Open <em>How this table is made</em> under a table, and click an id to see
     the resource the row came from.</p>`;
   }
 

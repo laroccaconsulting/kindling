@@ -34,5 +34,5 @@ select
   , cast(phone as varchar) as phone
   , cast(email as varchar) as email
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ source('fhir', 'patient') }}

@@ -1,14 +1,14 @@
 [project]
-name = "kindling-workspace"
+name = "suture-workspace"
 version = "0.0.0"
-description = "Development workspace for the kindling-* packages."
+description = "Development workspace for the suture-* packages."
 requires-python = ">=3.11"
 dependencies = [
-  "kindling-health",
-  "kindling-synthea",
-  "kindling-fhir-load",
-  "kindling-bulk",
-  "kindling-sof",
+  "suture-health",
+  "suture-synthea",
+  "suture-fhir-load",
+  "suture-bulk",
+  "suture-sof",
 ]
 
 [dependency-groups]
@@ -38,11 +38,11 @@ package = false
 members = ["packages/*"]
 
 [tool.uv.sources]
-kindling-health = { workspace = true }
-kindling-synthea = { workspace = true }
-kindling-fhir-load = { workspace = true }
-kindling-bulk = { workspace = true }
-kindling-sof = { workspace = true }
+suture-health = { workspace = true }
+suture-synthea = { workspace = true }
+suture-fhir-load = { workspace = true }
+suture-bulk = { workspace = true }
+suture-sof = { workspace = true }
 
 [tool.ruff]
 line-length = 110
@@ -54,15 +54,15 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003", "SIM108", "E501"]  # formatter owns line length
 
 [tool.ruff.lint.per-file-ignores]
-"packages/kindling-sof/src/kindling_sof/fhirpath.py" = ["N802"]
+"packages/suture-sof/src/suture_sof/fhirpath.py" = ["N802"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]
 addopts = "-q --import-mode=importlib"
-markers = ["integration: needs a running FHIR server (KINDLING_FHIR_URL)"]
+markers = ["integration: needs a running FHIR server (SUTURE_FHIR_URL)"]
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
 ignore_missing_imports = true
-packages = ["kindling_sof", "kindling_synthea", "kindling_fhir_load", "kindling_bulk", "kindling_health"]
+packages = ["suture_sof", "suture_synthea", "suture_fhir_load", "suture_bulk", "suture_health"]

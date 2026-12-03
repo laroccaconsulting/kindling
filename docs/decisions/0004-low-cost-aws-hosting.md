@@ -76,7 +76,7 @@ code with OpenTofu, with state in S3; nothing gets created by hand in the consol
   acceptable trade for a demo.
 - **Everything must run on arm64 (Graviton).** Where an image lacks arm64, fall back to
   t3a.medium spot at a similar price.
-- **Domain:** use a subdomain of a domain we already own (e.g. `kindling.<existing
+- **Domain:** use a subdomain of a domain we already own (e.g. `suture.<existing
   LaRocca Consulting domain>`) to avoid new registration fees. `.health` domains are
   expensive.
 - If spot capacity or prices ever push costs over budget, the fallback is a scheduled

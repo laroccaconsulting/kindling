@@ -1,25 +1,25 @@
-# Kindling portal
+# Suture portal
 
 One site around the whole stack ([ADR 0007](../docs/decisions/0007-portal.md)). It's plain
 HTML, CSS and ES modules with no build step, served by Caddy (`stack/Caddyfile`) on
 http://localhost:8000. The same files will be served from S3 + CloudFront in production.
 
 ```bash
-uv run kindling up --profile analytics     # HAPI, Superset and the portal
-uv run kindling run --patients 100         # the data
-uv run kindling portal                     # build the portal's data files
+uv run suture up --profile analytics     # HAPI, Superset and the portal
+uv run suture run --patients 100         # the data
+uv run suture portal                     # build the portal's data files
 open http://localhost:8000
 ```
 
-Port 8000 taken? `KINDLING_PORTAL_PORT=8001 uv run kindling up --profile analytics`.
+Port 8000 taken? `SUTURE_PORTAL_PORT=8001 uv run suture up --profile analytics`.
 
 For the CQL parts, run the eCQM steps first ([Your first eCQM](../docs/guides/first-ecqm.md)):
-`ecqm.py evaluate` and then `ecqm.py trace`, then `kindling portal` again.
+`ecqm.py evaluate` and then `ecqm.py trace`, then `suture portal` again.
 
 | URL | Served from |
 |---|---|
 | `/`, `/*.html`, `/assets/` | `portal/` |
-| `/data/` | `.kindling/portal/`, written by `kindling portal` |
+| `/data/` | `.suture/portal/`, written by `suture portal` |
 | `/fhir/` | HAPI FHIR, read-only (writes get 405; load data on :8080) |
 | Superset | http://localhost:8088 locally, embedded in an iframe; `superset_url` in `/data/config.json` overrides it |
 
@@ -27,13 +27,13 @@ For the CQL parts, run the eCQM steps first ([Your first eCQM](../docs/guides/fi
 
 | Piece | State |
 |---|---|
-| Shell: top bar, banner, pipeline strip, FHIR resource side panel (`assets/app.js`, `assets/kindling.css`) | Done |
+| Shell: top bar, banner, pipeline strip, FHIR resource side panel (`assets/app.js`, `assets/suture.css`) | Done |
 | Overview (`index.html`): the six stages, with live FHIR counts | Done |
 | Caddy service in `stack/compose.yaml`, read-only `/fhir` | Done |
 | `scripts/ecqm.py trace`: every Initial Population patient's CQL results, as JSON | Done. First run against real VSAC content 2026-12-03 (100 patients: 8 + 5 + 50 traces) |
-| `kindling portal` data build (`packages/kindling-health/src/kindling_health/portal.py`) | Done, with unit tests |
+| `suture portal` data build (`packages/suture-health/src/suture_health/portal.py`) | Done, with unit tests |
 | Patients, Patient, Measures, Measure and Dashboards pages | Done |
-| Pipeline: run `trace` and `kindling portal`, include `.kindling/portal` in the artifacts | Done |
+| Pipeline: run `trace` and `suture portal`, include `.suture/portal` in the artifacts | Done |
 | Playwright smoke test of every page in CI (`portal/tests`) | Done |
 
 ## Testing
@@ -41,7 +41,7 @@ For the CQL parts, run the eCQM steps first ([Your first eCQM](../docs/guides/fi
 `portal/tests/test_smoke.py` loads every page in Chromium at phone width, in light and dark mode,
 and fails on console errors, uncaught exceptions or failed requests from the portal itself (not
 from Superset inside the dashboard's iframe), a missing heading, or sideways scrolling. The
-pipeline workflow runs it after `kindling portal`.
+pipeline workflow runs it after `suture portal`.
 
 ```bash
 uv sync --group portal && uv run playwright install chromium
@@ -67,18 +67,18 @@ const build = await shell({ page: "patients.html", stage: "fhir" });
 - Any `<a data-fhir="Condition/123">` opens that resource, fetched live, in the side panel.
 - `data(path)` reads `/data/<path>`; `fhir(path)` reads `/fhir/<path>`.
 - Every page has to work without build data, with a short notice saying to run
-  `kindling portal`, and without eCQM results (no UMLS key), hiding the CQL parts.
-- Colors only come from the CSS tokens in `kindling.css`, which have light and dark values.
+  `suture portal`, and without eCQM results (no UMLS key), hiding the CQL parts.
+- Colors only come from the CSS tokens in `suture.css`, which have light and dark values.
   The layout must work at phone width.
 
-## Data contract (`kindling portal` → `.kindling/portal/`)
+## Data contract (`suture portal` → `.suture/portal/`)
 
-`kindling portal` is a new subcommand in `packages/kindling-health` (a `portal.py` module,
+`suture portal` is a new subcommand in `packages/suture-health` (a `portal.py` module,
 called from `cli.py`). It reads:
-- the warehouse (`.kindling/warehouse/kindling.duckdb`, read-only);
-- the pipeline report, if `--report` was given to `kindling run`;
-- `content/ecqm.yaml`, `.kindling/ecqm/reports/<measure>.json` and
-  `.kindling/ecqm/traces/<measure>/<patient>.json`, if present.
+- the warehouse (`.suture/warehouse/suture.duckdb`, read-only);
+- the pipeline report, if `--report` was given to `suture run`;
+- `content/ecqm.yaml`, `.suture/ecqm/reports/<measure>.json` and
+  `.suture/ecqm/traces/<measure>/<patient>.json`, if present.
 
 It writes the files below. Tuva's `person_id` is the FHIR `Patient.id`
 (`dbt/models/input_layer/patient.sql`), so ids join directly across layers.
@@ -99,7 +99,7 @@ It writes the files below. Tuva's `person_id` is the FHIR `Patient.id`
 locally.
 
 **`views.json`**: how each SQL-on-FHIR table is made, from the ViewDefinitions `flatten` runs
-(`kindling-sof`'s bundled US Core set), for the patient page's "How this table is made".
+(`suture-sof`'s bundled US Core set), for the patient page's "How this table is made".
 ```json
 {"fhir.condition": {"resource": "Condition", "title": "Conditions", "description": "…",
   "columns": [{"name": "code_code", "path": "code.coding.first().code", "type": "code", "for_each": null}],
@@ -159,7 +159,7 @@ patient, where the manifest pairs one: all zeros if Tuva didn't consider the pat
   only, the Tuva denominator only, and both; the same for numerators:
   `{"denominator": {"cql_only": [ids], "tuva_only": [ids], "both": [ids]}, "numerator": {…}}`.
 - `notes`: known issues from the `notes:` list of each measure in `content/ecqm.yaml`, as
-  `{"issue": 3, "text": "…", "url": "https://github.com/laroccaconsulting/kindling/issues/3"}`.
+  `{"issue": 3, "text": "…", "url": "https://github.com/laroccaconsulting/suture/issues/3"}`.
 
 Rates are fractions everywhere: Tuva's `performance_rate` (a percentage) is divided by 100 so it
 compares directly with the CQL `score`. `measures/<key>.json` exists only for measures with
@@ -184,7 +184,7 @@ eCQM results.
    then the rest of Tuva's measures.
 4. **`measure.html?id=`**: populations with bars, the CQL source (collapsed), the CQL vs. Tuva
    comparison with patient lists linking to patient pages, and notes.
-5. **`dashboards.html`**: the Superset dashboard `kindling-overview` in an iframe
-   (`/superset/dashboard/kindling-overview/?standalone=2`), with a link to open it directly.
+5. **`dashboards.html`**: the Superset dashboard `suture-overview` in an iframe
+   (`/superset/dashboard/suture-overview/?standalone=2`), with a link to open it directly.
    Superset already sets `TALISMAN_ENABLED = False`, so it can be framed. Anonymous viewing
-   is on by default (`KINDLING_SUPERSET_PUBLIC=1`, a view-only role from `superset/public_role.py`).
+   is on by default (`SUTURE_SUPERSET_PUBLIC=1`, a view-only role from `superset/public_role.py`).

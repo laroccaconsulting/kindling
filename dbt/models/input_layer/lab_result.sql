@@ -37,7 +37,7 @@ select
   , cast(null as varchar) as specimen
   , cast(null as varchar) as ordering_practitioner_id
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ source('fhir', 'observation') }} as obs
 left join panel
     on obs.id = panel.observation_id

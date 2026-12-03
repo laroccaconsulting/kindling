@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ref="${1:-main}"
-dest="packages/kindling-sof/tests/conformance"
+dest="packages/suture-sof/tests/conformance"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 

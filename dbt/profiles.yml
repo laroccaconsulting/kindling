@@ -1,8 +1,8 @@
-kindling:
+suture:
   target: duckdb
   outputs:
     duckdb:
       type: duckdb
-      path: "{{ env_var('KINDLING_DUCKDB', '../.kindling/warehouse/kindling.duckdb') }}"
+      path: "{{ env_var('SUTURE_DUCKDB', '../.suture/warehouse/suture.duckdb') }}"
       schema: main
       threads: 4

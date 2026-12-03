@@ -5,7 +5,7 @@ in [ADR 0004](0004-low-cost-aws-hosting.md); the rest of 0004 stands.
 
 ## Context
 Each component of the stack has its own UI on its own port: HAPI FHIR on 8080, Superset on
-8088, and the docs on GitHub Pages. Nothing on screen connects them, so the main thing Kindling
+8088, and the docs on GitHub Pages. Nothing on screen connects them, so the main thing Suture
 is meant to show, the same patients flowing through every layer, has to be pieced together by
 the reader.
 
@@ -38,7 +38,7 @@ the Compose stack and in production from S3 + CloudFront.
 - **Same origin.** Caddy serves the pages, the build data under `/data/`, and a **read-only**
   proxy to HAPI under `/fhir/`. Locally Superset stays on its own port and is embedded in an
   iframe. In production it gets its own host name, set in `/data/config.json`.
-- **Data is built, not queried live.** `kindling portal` reads the warehouse, the pipeline
+- **Data is built, not queried live.** `suture portal` reads the warehouse, the pipeline
   report and the eCQM results and writes JSON files. Only FHIR resources are fetched live.
 
 **Measures are precomputed in CI, never evaluated on the public server.**
@@ -53,7 +53,7 @@ content. The public HAPI is restored from a dump taken before any VSAC content i
   [ADR 0004](0004-low-cost-aws-hosting.md) budget (one 4 GB spot instance) realistic.
 - Visitors can't run their own CQL against the public server. The eCQM walkthrough covers
   that locally, with the visitor's own UMLS key.
-- Each new measure has to be covered by `kindling portal`'s data build, not just by `ecqm.py`.
+- Each new measure has to be covered by `suture portal`'s data build, not just by `ecqm.py`.
 - The portal's `/fhir` is read-only locally too. Loading data still goes to HAPI directly on
   port 8080.
 - The demo build (1,000 patients) is a separate, manually started workflow. Every push to main

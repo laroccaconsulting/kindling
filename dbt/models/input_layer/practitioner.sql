@@ -16,7 +16,7 @@ select
   , lower(cast(role.specialty as varchar)) as specialty
   , cast(null as varchar) as sub_specialty
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ source('fhir', 'practitioner') }} as p
 left join role
     on p.npi = role.practitioner_npi

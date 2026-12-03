@@ -24,10 +24,10 @@ permissions:
 env:
   # Pushes and PRs run a quick 50-patient check; run the workflow by hand for a bigger population.
   PATIENTS: ${{ inputs.patients || '50' }}
-  KINDLING_DATA_DIR: ${{ github.workspace }}/.kindling
+  SUTURE_DATA_DIR: ${{ github.workspace }}/.suture
   # GitHub runners have 16 GB. Synthea's elderly patients produce large transaction
   # bundles; at 1,000 patients HAPI runs out of heap with the local 4 GB default.
-  KINDLING_HAPI_MEM: 6g
+  SUTURE_HAPI_MEM: 6g
   # VSAC value set expansion for the eCQM steps (docs/guides/first-ecqm.md). Not available to
   # pull requests from forks, so those skip the eCQM steps.
   UMLS_API_KEY: ${{ secrets.UMLS_API_KEY }}
@@ -56,19 +56,19 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            ~/.cache/kindling/synthea
-            .kindling/tuva-assets
-          key: kindling-assets-synthea-${{ env.SYNTHEA_VERSION }}-${{ env.TUVA_ASSETS_VERSION }}
+            ~/.cache/suture/synthea
+            .suture/tuva-assets
+          key: suture-assets-synthea-${{ env.SYNTHEA_VERSION }}-${{ env.TUVA_ASSETS_VERSION }}
 
       # The core profile also starts the portal (Caddy on :8000), which bind-mounts
-      # .kindling/portal; create it first so Docker doesn't create it owned by root.
+      # .suture/portal; create it first so Docker doesn't create it owned by root.
       - name: Start HAPI FHIR and the portal
         run: |
-          mkdir -p .kindling/portal
+          mkdir -p .suture/portal
           docker compose -f stack/compose.yaml --profile core up -d
 
       - name: Run pipeline
-        run: uv run kindling run --patients "$PATIENTS" --report pipeline-report.json
+        run: uv run suture run --patients "$PATIENTS" --report pipeline-report.json
 
       # The eCQM steps load value sets expanded from VSAC into HAPI. VSAC content is licensed, and
       # artifacts on a public repository can be downloaded by anyone, so the FHIR database the demo
@@ -108,7 +108,7 @@ jobs:
 
       # Without a UMLS key (forks) there are no eCQM results, and the portal hides its CQL parts.
       - name: Build the portal's data
-        run: uv run kindling portal --report pipeline-report.json
+        run: uv run suture portal --report pipeline-report.json
 
       - name: Portal smoke test (Playwright)
         run: |
@@ -126,7 +126,7 @@ jobs:
           if not p.exists():
               print("Pipeline did not produce a report."); raise SystemExit
           r = json.loads(p.read_text())
-          print(f"## Kindling pipeline — {r['settings']['patients']} patients\n")
+          print(f"## Suture pipeline — {r['settings']['patients']} patients\n")
           print("| Step | Seconds |\n|---|---:|")
           for s in r["steps"]:
               print(f"| {s['name']} | {s['seconds']} |")
@@ -151,17 +151,17 @@ jobs:
           mkdir -p artifacts
           cp pipeline-report.json artifacts/
           # eCQM results (counts and patient ids per population; no VSAC content).
-          if [ -d .kindling/ecqm/reports ]; then cp -r .kindling/ecqm/reports artifacts/ecqm-reports; fi
-          # The portal's data (kindling portal): counts, ids, CQL results and CC0 CQL source.
-          cp -r .kindling/portal artifacts/portal
-          # Expanded value sets (.kindling/ecqm/valuesets) are licensed VSAC content and are never
+          if [ -d .suture/ecqm/reports ]; then cp -r .suture/ecqm/reports artifacts/ecqm-reports; fi
+          # The portal's data (suture portal): counts, ids, CQL results and CC0 CQL source.
+          cp -r .suture/portal artifacts/portal
+          # Expanded value sets (.suture/ecqm/valuesets) are licensed VSAC content and are never
           # copied. Refuse to publish anything that looks like an expansion.
           if grep -rlq '"expansion"' artifacts/portal artifacts/ecqm-reports 2>/dev/null; then
             echo "::error::ValueSet expansion found in the artifacts; refusing to publish VSAC content"
             exit 1
           fi
           # DuckDB warehouse (Tuva marts + flattened FHIR) for Superset and downloads.
-          zstd -q -19 -T0 .kindling/warehouse/kindling.duckdb -o artifacts/kindling.duckdb.zst
+          zstd -q -19 -T0 .suture/warehouse/suture.duckdb -o artifacts/suture.duckdb.zst
           # artifacts/hapi.pgdump (the FHIR server database the demo box restores instead of
           # re-loading bundles) was written before the eCQM steps.
           ls -lh artifacts
@@ -169,7 +169,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: kindling-${{ env.PATIENTS }}-patients
+          name: suture-${{ env.PATIENTS }}-patients
           path: artifacts/
           retention-days: 14
 

@@ -14,6 +14,6 @@ select
   , cast(null as varchar) as modifier_5
   , cast(practitioner_id as varchar) as practitioner_id
   , {{ ingest_datetime() }} as ingest_datetime
-  , '{{ var("kindling_data_source") }}' as data_source
+  , '{{ var("suture_data_source") }}' as data_source
 from {{ source('fhir', 'procedure') }}
 where status is null or status not in ('entered-in-error', 'not-done')

@@ -1,6 +1,6 @@
 # Certified combinations: every entry passes .github/workflows/pipeline.yml end to end.
 # Bump versions here together with stack/compose.yaml, dbt/packages.yml and
-# packages/kindling-synthea (DEFAULT_VERSION).
+# packages/suture-synthea (DEFAULT_VERSION).
 - name: golden-path-2026.12
   verified: 2026-12-03
   synthea: 3.4.0

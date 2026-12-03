@@ -1,4 +1,4 @@
-# Kindling portal: static pages and build data, with the FHIR server behind /fhir on the same
+# Suture portal: static pages and build data, with the FHIR server behind /fhir on the same
 # origin. The same config fronts the hosted demo, so /fhir is read-only here too; write to HAPI
 # directly on :8080 when loading data.
 {
@@ -11,10 +11,10 @@
 	handle /fhir/* {
 		@write not method GET HEAD OPTIONS
 		respond @write "The portal's FHIR endpoint is read-only." 405
-		reverse_proxy {$KINDLING_FHIR_UPSTREAM:hapi:8080}
+		reverse_proxy {$SUTURE_FHIR_UPSTREAM:hapi:8080}
 	}
 
-	# Build output from `kindling portal`.
+	# Build output from `suture portal`.
 	handle_path /data/* {
 		root * /srv/data
 		header Cache-Control "no-cache"

@@ -12,7 +12,7 @@ Synthea simulates each patient's life up to **the day you run it**. The pipeline
 (`2026-01-01`) sets ages and history, but encounters keep being generated until today: data
 generated on 2026-09-25 runs to 2026-09-23. So the same seed gives somewhat different encounter,
 claim and measure counts depending on the day you generate it. Compare runs made on the same day,
-or regenerate both. Pinning the end date is tracked in [#11](https://github.com/laroccaconsulting/kindling/issues/11).
+or regenerate both. Pinning the end date is tracked in [#11](https://github.com/laroccaconsulting/suture/issues/11).
 
 ### Why do the eCQM walkthroughs evaluate 2025 when the measures say 2026?
 
@@ -22,7 +22,7 @@ or `measurement_period` in `content/ecqm.yaml`.
 
 ## Measure content and value sets
 
-### Why does Kindling need my UMLS key? Can't it ship the value sets?
+### Why does Suture need my UMLS key? Can't it ship the value sets?
 
 CMS measures name their value sets by VSAC OID; the codes themselves come from VSAC, whose terms
 don't allow redistributing them. Nobody publishes them, including the upstream measure
@@ -56,7 +56,7 @@ has ever had outside an inpatient or ED stay, so the "most recent" reading can f
 period: 6 of the 8 Synthea patients in the denominator were judged on a 2026 reading when
 evaluating 2025. The MADiE test cases can't catch it because all their data is inside the period.
 Details in [Your first eCQM](guides/first-ecqm.md#7-trace-a-patient-through-the-logic); tracked
-in [#3](https://github.com/laroccaconsulting/kindling/issues/3).
+in [#3](https://github.com/laroccaconsulting/suture/issues/3).
 
 ## CQL on HAPI
 
@@ -120,8 +120,8 @@ Two different causes:
   populations (what `scripts/ecqm.py evaluate` does).
 - **One patient with a long history.** HAPI's CQL engine 5.4.0 (`v8.12.0-2`) tracks every resource
   each expression touches, and one Synthea patient with 5,064 Observations needed about 3 GB on
-  their own (the same patient took 20 seconds on engine 5.0.0). The Kindling stack gives HAPI
-  4 GB; raise `KINDLING_HAPI_MEM` for larger histories.
+  their own (the same patient took 20 seconds on engine 5.0.0). The Suture stack gives HAPI
+  4 GB; raise `SUTURE_HAPI_MEM` for larger histories.
 
 ### Can I evaluate patients in parallel?
 
@@ -173,8 +173,8 @@ below against the version you run.
 
 MADiE test results: `v8.12.0-1` passed 11/68 (CMS165), 50/56 (CMS122), 19/19 (CMS68) directly;
 `v8.12.0-2` passes 14/68, 56/56 and 19/19, and the other 54 CMS165 cases pass at millisecond
-precision. Follow-ups, including upstream reports, are tracked in issues [#4](https://github.com/laroccaconsulting/kindling/issues/4) (period
-precision), [#5](https://github.com/laroccaconsulting/kindling/issues/5) (paging), [#6](https://github.com/laroccaconsulting/kindling/issues/6) (memory) and [#8](https://github.com/laroccaconsulting/kindling/issues/8) (comparison with other CQL
+precision. Follow-ups, including upstream reports, are tracked in issues [#4](https://github.com/laroccaconsulting/suture/issues/4) (period
+precision), [#5](https://github.com/laroccaconsulting/suture/issues/5) (paging), [#6](https://github.com/laroccaconsulting/suture/issues/6) (memory) and [#8](https://github.com/laroccaconsulting/suture/issues/8) (comparison with other CQL
 engines). Newer clinical-reasoning (4.15.0) and CQL engine (5.6.1) releases weren't in a HAPI
 image when this was written.
 
@@ -187,4 +187,4 @@ in CQL, MIPS 130 / `CQM130` in Tuva): the eCQM counts encounters from a specific
 no age limit; Tuva counts patients aged 18 and over with any office-based or outpatient visit; and
 Tuva drops anyone with a death date, even one after the period. Details in
 [Your first eCQM, step 8](guides/first-ecqm.md#8-one-measure-two-ways-cms68-and-tuva); the death-date
-behaviour is tracked in [#7](https://github.com/laroccaconsulting/kindling/issues/7).
+behaviour is tracked in [#7](https://github.com/laroccaconsulting/suture/issues/7).
