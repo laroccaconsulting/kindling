@@ -213,7 +213,7 @@ that every population of a measure has patients in it.
 
 ### 4.5 Hosted reference implementation (`deploy/`)
 
-Go-live checklist and runbook draft: [`deploy/RUNBOOK.md`](https://github.com/laroccaconsulting/suture/blob/main/deploy/RUNBOOK.md).
+Deployment and operations: [`deploy/RUNBOOK.md`](https://github.com/laroccaconsulting/suture/blob/main/deploy/RUNBOOK.md).
 
 The budget is **$10–20/month on AWS**, so the design is **"compute in CI, serve
 cheaply"** ([ADR 0004](decisions/0004-low-cost-aws-hosting.md)):
@@ -229,7 +229,7 @@ cheaply"** ([ADR 0004](decisions/0004-low-cost-aws-hosting.md)):
 - **Sandbox tier (≈ $0 to us):** a devcontainer so anyone can run the full stack in
   their own Codespace or on their laptop, instead of hosted per-user sandboxes.
 - Synthetic data only, with a visible banner saying so. Budget alerts at $15 and $20.
-  Infrastructure as code with OpenTofu.
+  Infrastructure as code with Terraform.
 
 ## 5. Roadmap
 
@@ -298,7 +298,7 @@ and SQL agree and why they differ.
 
 ### Phase 4: Hosted reference (starts in parallel at about week 10; public by week 20)
 - Artifact build in GitHub Actions → S3 on every push to main (starts in Phase 1 as the CI job).
-- OpenTofu for the $10–20/month footprint (ADR 0004): spot t4g.medium in an ASG of
+- Terraform for the $10–20/month footprint (ADR 0004): spot t4g.medium in an ASG of
   size 1, S3, CloudFront, Route 53 and budget alerts. Needs AWS account access.
 - Live tier: Caddy + HAPI (read-only) + Superset, restored from the latest artifacts.
 - Static measure-results explorer and a DuckDB-WASM SQL console.
@@ -391,7 +391,6 @@ Recorded as ADRs in [`docs/decisions/`](decisions/README.md):
 2. **Golden-path FHIR server:** HAPI FHIR with clinical-reasoning ([0002](decisions/0002-hapi-golden-path.md)).
 3. **Dashboard layer:** Apache Superset ([0003](decisions/0003-superset-dashboards.md)).
 4. **Hosting:** AWS for $10–20/month using "compute in CI, serve cheaply" ([0004](decisions/0004-low-cost-aws-hosting.md)).
-5. **Governance:** stays under LaRocca Consulting ([0005](decisions/0005-governance.md)).
 
 Still open: which domain or subdomain to use for the demo, and when to set up AWS
 account access (not needed before Phase 4).

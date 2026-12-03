@@ -53,6 +53,5 @@ nav:
       - decisions/0002-hapi-golden-path.md
       - decisions/0003-superset-dashboards.md
       - decisions/0004-low-cost-aws-hosting.md
-      - decisions/0005-governance.md
       - decisions/0006-sql-on-fhir-to-tuva.md
       - decisions/0007-portal.md

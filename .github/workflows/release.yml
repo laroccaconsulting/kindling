@@ -1,6 +1,6 @@
 name: Release to PyPI
 
-# Publishes the suture-* packages (packages/*) to PyPI with Trusted Publishing (ADR 0005): no API
+# Publishes the suture-* packages (packages/*) to PyPI with Trusted Publishing: no API
 # tokens, PyPI trusts this workflow's OIDC identity instead. To release:
 #
 #   1. Bump `version` in every packages/*/pyproject.toml and `__version__` in each package's

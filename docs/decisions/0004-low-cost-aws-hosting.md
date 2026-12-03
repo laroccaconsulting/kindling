@@ -1,7 +1,7 @@
 # 0004: Host the reference implementation on AWS for $10–20/month
 
 **Status:** Accepted (2026-09-25). Live single-patient `$evaluate-measure` is superseded by
-[ADR 0007](0007-portal.md): measures are precomputed in CI. The AWS account will be provided when Phase 4 starts.
+[ADR 0007](0007-portal.md): measures are precomputed in CI.
 
 ## Context
 The public reference implementation must cost **no more than $10–20/month** on AWS.
@@ -62,7 +62,8 @@ flowchart LR
 | **Total** | **≈ $14–16** |
 
 Guardrails: an AWS Budgets alert at $15 (warning) and $20 (critical); infrastructure as
-code with OpenTofu, with state in S3; nothing gets created by hand in the console.
+code with Terraform (`deploy/terraform/`), with state in S3; nothing gets created by hand in
+the console.
 
 ## Consequences
 - **Blaze, Medplum, Keycloak/SMART, OpenEMR and OpenMRS are not hosted live.** They run
@@ -76,9 +77,8 @@ code with OpenTofu, with state in S3; nothing gets created by hand in the consol
   acceptable trade for a demo.
 - **Everything must run on arm64 (Graviton).** Where an image lacks arm64, fall back to
   t3a.medium spot at a similar price.
-- **Domain:** use a subdomain of a domain we already own (e.g. `suture.<existing
-  LaRocca Consulting domain>`) to avoid new registration fees. `.health` domains are
-  expensive.
+- **Domain:** a subdomain of an existing domain (`suture.<domain>`), to avoid new
+  registration fees.
 - If spot capacity or prices ever push costs over budget, the fallback is a scheduled
   stop overnight (the static tier stays up), not a bigger bill.
 - **Upgrade path if the budget grows:** t4g.large spot (8 GB, about $15–20) would allow
