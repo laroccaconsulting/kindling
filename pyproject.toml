@@ -25,6 +25,11 @@ dbt = [
 docs = [
   "mkdocs-material>=9.5",
 ]
+# Browser smoke test of the portal (portal/tests), against a running stack.
+portal = [
+  "pytest>=8",
+  "playwright>=1.48",
+]
 
 [tool.uv]
 package = false
