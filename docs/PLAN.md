@@ -266,8 +266,11 @@ SQL on FHIR conformance cases. Still to do: measure 1,000 patients in CI (loadin
 value sets from VSAC with the user's UMLS key, runs the MADiE test cases, prepares Synthea data for
 QI-Core retrieves and evaluates on HAPI; walkthrough #2 is
 [Your first eCQM](guides/first-ecqm.md), with a first CQL vs. Tuva comparison (CMS68 / MIPS 130).
-Next: promote the script into `kindling-content` / `kindling-cql`, report the engine and CMS165
-issues upstream, and curate a cohort that exercises every population.
+Follow-ups are tracked as GitHub issues: upstream reports (CMS165 defect [#3](https://github.com/laroccaconsulting/kindling/issues/3), HAPI
+period precision [#4](https://github.com/laroccaconsulting/kindling/issues/4) and paging [#5](https://github.com/laroccaconsulting/kindling/issues/5), engine memory [#6](https://github.com/laroccaconsulting/kindling/issues/6), Tuva CQM130
+[#7](https://github.com/laroccaconsulting/kindling/issues/7)); other CQL engines [#8](https://github.com/laroccaconsulting/kindling/issues/8); a curated cohort [#9](https://github.com/laroccaconsulting/kindling/issues/9); packaging as
+`kindling-content` / `kindling-cql` [#10](https://github.com/laroccaconsulting/kindling/issues/10); reproducible Synthea output [#11](https://github.com/laroccaconsulting/kindling/issues/11); and
+version upgrades [#12](https://github.com/laroccaconsulting/kindling/issues/12).
 - `quality` profile: HAPI clinical-reasoning plus Blaze.
 - `kindling-content` pulling a starter set of about 5 eCQMs with VSAC expansion via the
   user's UMLS key. Start with measures Tuva also implements, so the CQL vs. SQL

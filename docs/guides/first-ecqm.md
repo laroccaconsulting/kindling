@@ -51,6 +51,10 @@ pointers, not copies.
   Or create `.env` in your editor with the single line `UMLS_API_KEY=<your key>`. Never commit
   the key or paste it into logs you share.
 
+The end-to-end pipeline workflow runs every step below on each push to `main` and each pull
+request, using the project's UMLS key stored as a repository secret (`UMLS_API_KEY`); the job
+summary shows the test-case and population results.
+
 Every command below is `uv run python scripts/ecqm.py <command>`. Commands take measure keys
 (`CMS165 CMS68`) and default to all three. Downloads and results go to `.kindling/ecqm/`.
 
@@ -128,7 +132,9 @@ Measure authors publish test patients, each with the expected result for every p
 Running them first tells you whether the engine and the content agree before your data is
 involved. The script loads every test case, evaluates each test patient, compares the result
 with the expected MeasureReport, and deletes the test patients afterwards (`--keep` leaves them
-for inspection). About a minute:
+for inspection). It exits non-zero if a case fails for any reason other than the
+Measurement Period precision limitation described below, so CI catches regressions. About a
+minute:
 
 ```text
 CMS165: loading 68 MADiE test cases (291 resources, plus 2 placeholders for references the cases leave out)…
@@ -366,7 +372,7 @@ branch and re-running the 8 denominator patients through `$cql` moves every "mos
 back into 2025. Six of the eight had been using a 2026 reading. The numerator happens to stay
 5 of 8 here, but the reading that decides each patient is different, and with more patients the
 counts would diverge. This is the kind of thing running real-looking data through a measure is
-for, and it's worth reporting upstream.
+for, and it's worth reporting upstream ([#3](https://github.com/laroccaconsulting/kindling/issues/3)).
 
 `$cql` is the other debugging tool. It evaluates ad hoc CQL against the server, which is how each
 problem in this guide was narrowed down to a single retrieve, code or date comparison:
@@ -405,7 +411,7 @@ only in Tuva. Each difference has a reason:
 - **Numerator 0 in both:** the numerator is a procedure, "Documentation of current medications"
   (SNOMED `428191000124101` in CQL, HCPCS `G8427` on claims in Tuva), and Synthea never records
   it. That's a data gap, not a logic gap: a curated cohort that documents medications at some
-  visits would exercise the numerator in both implementations.
+  visits would exercise the numerator in both implementations ([#9](https://github.com/laroccaconsulting/kindling/issues/9)).
 
 Neither number is "wrong". They are two definitions of the same idea, and this table is exactly
 the kind of thing a quality team needs to understand before comparing a vendor's eCQM report
