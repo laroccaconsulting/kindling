@@ -18,6 +18,14 @@
 	handle_path /data/* {
 		root * /srv/data
 		header Cache-Control "no-cache"
+		# config.json is optional (the hosted site sets superset_url in it). Answer {} when it's
+		# absent, so pages can always read it.
+		@noconfig {
+			path /config.json
+			not file
+		}
+		header @noconfig Content-Type application/json
+		respond @noconfig "{}" 200
 		file_server
 	}
 
