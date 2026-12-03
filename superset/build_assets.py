@@ -309,7 +309,14 @@ def main() -> None:
             "allow_file_upload": False,
             "extra": {
                 "allows_virtual_table_explore": True,
-                "engine_params": {"connect_args": {"read_only": True}},
+                # No file, URL or extension access from SQL, and no switching it back on:
+                # anonymous viewers can send the chart-data API SQL expressions.
+                "engine_params": {
+                    "connect_args": {
+                        "read_only": True,
+                        "config": {"enable_external_access": False, "lock_configuration": True},
+                    }
+                },
             },
             "uuid": DB_UUID,
             "version": "1.0.0",
