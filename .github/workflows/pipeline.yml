@@ -28,6 +28,9 @@ env:
   # GitHub runners have 16 GB. Synthea's elderly patients produce large transaction
   # bundles; at 1,000 patients HAPI runs out of heap with the local 4 GB default.
   KINDLING_HAPI_MEM: 6g
+  # VSAC value set expansion for the eCQM steps (docs/guides/first-ecqm.md). Not available to
+  # pull requests from forks, so those skip the eCQM steps.
+  UMLS_API_KEY: ${{ secrets.UMLS_API_KEY }}
   SYNTHEA_VERSION: "3.4.0"
   TUVA_ASSETS_VERSION: "tuva-core-1.0.0_qm-1.0.0"
 
@@ -63,6 +66,23 @@ jobs:
       - name: Run pipeline
         run: uv run kindling run --patients "$PATIENTS" --report pipeline-report.json
 
+      - name: "eCQMs: fetch content, expand value sets, load into HAPI"
+        if: env.UMLS_API_KEY != ''
+        run: |
+          uv run python scripts/ecqm.py fetch
+          uv run python scripts/ecqm.py valuesets
+          uv run python scripts/ecqm.py load
+
+      - name: "eCQMs: MADiE test cases"
+        if: env.UMLS_API_KEY != ''
+        run: uv run python -u scripts/ecqm.py test 2>&1 | tee ecqm-test.txt; exit "${PIPESTATUS[0]}"
+
+      - name: "eCQMs: prepare Synthea data and evaluate"
+        if: env.UMLS_API_KEY != ''
+        run: |
+          uv run python scripts/ecqm.py prepare
+          uv run python -u scripts/ecqm.py evaluate 2>&1 | tee ecqm-evaluate.txt; exit "${PIPESTATUS[0]}"
+
       - name: Job summary
         if: always()
         run: |
@@ -84,6 +104,11 @@ jobs:
               for m in s.get("quality_measures", []):
                   print(f"| {m['measure_id']} {m['name']} | {m['denominator']} | {m['numerator']} | "
                         f"{m['exclusions']} | {m['rate']} |")
+          for name, title in [("ecqm-test.txt", "eCQM test cases (MADiE)"), ("ecqm-evaluate.txt", "eCQMs on the population")]:
+              f = pathlib.Path(name)
+              if f.exists():
+                  lines = [l for l in f.read_text().splitlines() if "/107 patients" not in l and "patients (" not in l]
+                  print(f"\n### {title}\n\n```text\n" + "\n".join(lines[-40:]) + "\n```")
           EOF
 
       - name: Package artifacts
@@ -91,6 +116,8 @@ jobs:
         run: |
           mkdir -p artifacts
           cp pipeline-report.json artifacts/
+          # eCQM results (counts and patient ids per population; no VSAC content).
+          if [ -d .kindling/ecqm/reports ]; then cp -r .kindling/ecqm/reports artifacts/ecqm-reports; fi
           # DuckDB warehouse (Tuva marts + flattened FHIR) for Superset and downloads.
           zstd -q -19 -T0 .kindling/warehouse/kindling.duckdb -o artifacts/kindling.duckdb.zst
           # FHIR server database, restored by the demo box instead of re-loading bundles.

@@ -51,6 +51,10 @@ pointers, not copies.
   Or create `.env` in your editor with the single line `UMLS_API_KEY=<your key>`. Never commit
   the key or paste it into logs you share.
 
+The end-to-end pipeline workflow runs every step below on each push to `main` and each pull
+request, using the project's UMLS key stored as a repository secret (`UMLS_API_KEY`); the job
+summary shows the test-case and population results.
+
 Every command below is `uv run python scripts/ecqm.py <command>`. Commands take measure keys
 (`CMS165 CMS68`) and default to all three. Downloads and results go to `.kindling/ecqm/`.
 
@@ -128,7 +132,9 @@ Measure authors publish test patients, each with the expected result for every p
 Running them first tells you whether the engine and the content agree before your data is
 involved. The script loads every test case, evaluates each test patient, compares the result
 with the expected MeasureReport, and deletes the test patients afterwards (`--keep` leaves them
-for inspection). About a minute:
+for inspection). It exits non-zero if a case fails for any reason other than the
+Measurement Period precision limitation described below, so CI catches regressions. About a
+minute:
 
 ```text
 CMS165: loading 68 MADiE test cases (291 resources, plus 2 placeholders for references the cases leave out)…

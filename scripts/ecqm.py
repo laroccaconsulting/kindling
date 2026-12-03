@@ -479,6 +479,7 @@ def evaluate_subject(c: httpx.Client, measure_id: str, subject: str, start: str,
 
 def cmd_test(args: argparse.Namespace) -> None:
     m = manifest()
+    failures: list[str] = []
     with fhir_client(args.fhir_url) as c:
         for key, spec in selected(m, args.measures).items():
             measure_id = the_measure(measure_bundle(key))["id"]
@@ -545,6 +546,10 @@ def cmd_test(args: argparse.Namespace) -> None:
                 )
             if not args.keep:
                 print(f"  removed the test resources ({len(entries)}); use --keep to inspect them")
+            failures += [f"{key} {r['name']}" for r in real]
+    if failures:
+        # Precision-only cases (see above) are a known HAPI limitation, not failures.
+        raise EcqmError(f"{len(failures)} test case(s) failed: {', '.join(failures[:10])}")
 
 
 # --- prepare -------------------------------------------------------------------------------
