@@ -8,9 +8,20 @@ authors = [{ name = "LaRocca Consulting" }]
 requires-python = ">=3.11"
 dependencies = []
 keywords = ["synthea", "fhir", "synthetic-data", "healthcare"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Healthcare Industry",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+  "Typing :: Typed",
+]
 
 [project.urls]
 Homepage = "https://github.com/laroccaconsulting/suture"
+Documentation = "https://laroccaconsulting.github.io/suture/packages/"
+Issues = "https://github.com/laroccaconsulting/suture/issues"
 
 [build-system]
 requires = ["hatchling"]

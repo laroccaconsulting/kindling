@@ -10,13 +10,18 @@ dependencies = ["duckdb>=1.1", "pyarrow>=15"]
 keywords = ["fhir", "sql-on-fhir", "viewdefinition", "duckdb", "healthcare"]
 classifiers = [
   "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
   "Intended Audience :: Healthcare Industry",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
+  "Typing :: Typed",
 ]
 
 [project.urls]
 Homepage = "https://github.com/laroccaconsulting/suture"
+Documentation = "https://laroccaconsulting.github.io/suture/packages/"
+Issues = "https://github.com/laroccaconsulting/suture/issues"
 
 [project.scripts]
 suture-sof = "suture_sof.cli:main"
