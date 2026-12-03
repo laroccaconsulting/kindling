@@ -19,4 +19,4 @@ in the demo, and through the native drivers for other warehouses.
   container, SQLite metadata DB, no Celery/Redis, 2 gunicorn workers and a read-only
   DuckDB file.
 - DuckDB allows only one writer, so the demo treats the DuckDB file as read-only and
-  replaces it atomically when a nightly build lands.
+  replaces it atomically when a new build lands.

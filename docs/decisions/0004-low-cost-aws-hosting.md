@@ -21,7 +21,7 @@ and AWS only *serves* the results.
 
 ```mermaid
 flowchart LR
-  subgraph GHA["GitHub Actions (free, public repo) — nightly"]
+  subgraph GHA["GitHub Actions (free, public repo) — on push to main"]
     B[Synthea 1k pts → HAPI → $export<br/>→ DuckDB → Tuva → CQL eval]
   end
   B -- artifacts: HAPI pg_dump,<br/>tuva.duckdb, parquet,<br/>MeasureReports --> S3[(S3)]
@@ -43,7 +43,7 @@ flowchart LR
 2. **Live tier (one small box):** HAPI FHIR (public read-only; Caddy allows only
    `GET` plus single-patient `$evaluate-measure`), Superset (slim, per ADR 0003) and
    Postgres, all on one **t4g.medium spot instance** with a 2 GB swap file. The instance
-   is stateless. On boot and nightly it pulls the latest artifacts from S3 and restores
+   is stateless. On boot and after each new build it pulls the latest artifacts from S3 and restores
    them (`pg_restore` is much faster than reloading bundles).
 3. **"Sandbox" tier (≈ $0 to us):** instead of hosted per-user sandboxes, a devcontainer
    configuration lets anyone start the full stack in their own GitHub Codespace or on

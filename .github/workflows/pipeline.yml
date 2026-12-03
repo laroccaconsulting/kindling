@@ -1,23 +1,18 @@
 name: Pipeline (end to end)
 
-# The "zero to dashboard" walkthrough as a test, and the nightly build of the
-# artifacts the hosted demo serves (ADR 0004):
+# The "zero to dashboard" walkthrough as a test, run on every push to main and every pull
+# request, and the build of the artifacts the hosted demo serves (ADR 0004):
 #   Synthea → HAPI FHIR → Bulk $export → SQL on FHIR → DuckDB → Tuva (dbt)
 
 on:
-  schedule:
-    - cron: "17 6 * * *" # nightly, 06:17 UTC
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       patients:
         description: Living patients to generate
-        default: "250"
-  pull_request:
-    paths:
-      - "packages/**"
-      - "dbt/**"
-      - "stack/**"
-      - ".github/workflows/pipeline.yml"
+        default: "1000"
 
 concurrency:
   group: pipeline-${{ github.ref }}
@@ -27,11 +22,11 @@ permissions:
   contents: read
 
 env:
-  # Nightly runs build the demo population; PRs run a quick smoke test.
-  PATIENTS: ${{ inputs.patients || (github.event_name == 'schedule' && '1000') || '50' }}
+  # Pushes and PRs run a quick 50-patient check; run the workflow by hand for a bigger population.
+  PATIENTS: ${{ inputs.patients || '50' }}
   KINDLING_DATA_DIR: ${{ github.workspace }}/.kindling
   # GitHub runners have 16 GB. Synthea's elderly patients produce large transaction
-  # bundles; at 1,000 patients HAPI runs out of heap with the local 3 GB default.
+  # bundles; at 1,000 patients HAPI runs out of heap with the local 4 GB default.
   KINDLING_HAPI_MEM: 6g
   SYNTHEA_VERSION: "3.4.0"
   TUVA_ASSETS_VERSION: "tuva-core-1.0.0_qm-1.0.0"

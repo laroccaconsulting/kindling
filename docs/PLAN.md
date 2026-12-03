@@ -128,7 +128,7 @@ Docker Compose with **profiles**, so people start only what they need:
 
 | Profile | Services | Approx. RAM |
 |---|---|---|
-| `core` | HAPI FHIR (Postgres), data loader job | 3 GB |
+| `core` | HAPI FHIR (Postgres), data loader job | 4 GB |
 | `analytics` | + DuckDB/Postgres, dbt + Tuva, Apache Superset | 5 GB |
 | `quality` | + clinical-reasoning (in HAPI), Blaze, CQL runner, VS Code CQL dev container | 6 GB |
 | `clinical` | + Medplum (server + app), Keycloak (SMART), SMART launcher, CDS Hooks service | 8 GB |
@@ -144,7 +144,7 @@ kindling open dashboards
 ```
 
 Every image is pinned by digest. A `stack/matrix.yaml` file lists the certified version
-combinations, and nightly CI runs the full set of walkthroughs against each one.
+combinations, and CI runs the full set of walkthroughs against each one on every push.
 
 ### 4.3 Python glue libraries (`packages/`, published to PyPI)
 
@@ -216,14 +216,14 @@ that every population of a measure has patients in it.
 The budget is **$10–20/month on AWS**, so the design is **"compute in CI, serve
 cheaply"** ([ADR 0004](decisions/0004-low-cost-aws-hosting.md)):
 
-- **Nightly GitHub Actions build** (free for public repos): Synthea → HAPI → bulk export
+- **GitHub Actions build on every push to main** (free for public repos): Synthea → HAPI → bulk export
   → DuckDB → Tuva → CQL evaluation. It publishes a HAPI database dump, `tuva.duckdb`,
   Parquet files and MeasureReports to S3. This is also the largest integration test.
 - **Static tier (≈ $0):** the docs on GitHub Pages; a measure-results explorer and an
   in-browser SQL console (DuckDB-WASM) served from S3 + CloudFront.
 - **Live tier (≈ $15/month):** one stateless t4g.medium spot instance running Caddy,
   HAPI (public read-only, single-patient `$evaluate-measure`), slim Superset and Postgres,
-  restored nightly from the artifacts. No ALB, NAT, RDS or EKS.
+  restored from the latest artifacts. No ALB, NAT, RDS or EKS.
 - **Sandbox tier (≈ $0 to us):** a devcontainer so anyone can run the full stack in
   their own Codespace or on their laptop, instead of hosted per-user sandboxes.
 - Synthetic data only, with a visible banner saying so. Budget alerts at $15 and $20.
@@ -249,7 +249,7 @@ person can use.
 - FHIR → Tuva input layer path (via `kindling-sof` or an existing Tuva connector, per ADR).
 - Tuva running on DuckDB, with starter Superset dashboards stored as code (exported asset
   bundles).
-- Walkthrough #1 and a nightly CI job that runs it end-to-end.
+- Walkthrough #1 and a CI job that runs it end-to-end on every push.
 
 **Exit:** a new user gets from `git clone` to a Tuva dashboard of 1,000 synthetic
 patients in under 30 minutes on a laptop.
@@ -292,10 +292,10 @@ and SQL agree and why they differ.
 - Walkthroughs #4 and #5.
 
 ### Phase 4: Hosted reference (starts in parallel at about week 10; public by week 20)
-- Nightly artifact build in GitHub Actions → S3 (starts in Phase 1 as the CI job).
+- Artifact build in GitHub Actions → S3 on every push to main (starts in Phase 1 as the CI job).
 - OpenTofu for the $10–20/month footprint (ADR 0004): spot t4g.medium in an ASG of
   size 1, S3, CloudFront, Route 53 and budget alerts. Needs AWS account access.
-- Live tier: Caddy + HAPI (read-only) + Superset, restored from nightly artifacts.
+- Live tier: Caddy + HAPI (read-only) + Superset, restored from the latest artifacts.
 - Static measure-results explorer and a DuckDB-WASM SQL console.
 - Devcontainer / Codespaces config as the "sandbox tier".
 
@@ -330,7 +330,7 @@ kindling/
 ├── content/              # manifests pointing at upstream CQL/measure content + fixtures
 ├── dbt/                  # dbt project wiring Tuva to Kindling's input layer
 ├── deploy/               # hosted reference: terraform, helm, runbooks
-└── tests/integration/    # walkthrough-as-test suites run nightly per matrix entry
+└── tests/integration/    # walkthrough-as-test suites run on every push, per matrix entry
 ```
 
 ## 7. Engineering practices
@@ -338,7 +338,7 @@ kindling/
 - **Walkthroughs are tests.** Every guide has a matching integration test. If a doc's
   commands stop working, CI goes red.
 - **Compatibility matrix.** Renovate bumps upstream versions, and a combination is
-  certified only after the nightly suite passes on it. Every entry records the date it
+  certified only after the end-to-end suite passes on it. Every entry records the date it
   was last verified.
 - **Upstream first.** Bugs found in engines, servers or Tuva go upstream with a minimal
   repro; Kindling carries a documented workaround only until the fix is released.
@@ -349,7 +349,7 @@ kindling/
 
 | Risk | Mitigation |
 |---|---|
-| **Upstream churn** (e.g. cqf-ruler folded into HAPI clinical-reasoning; NextGen Connect moved to a closed license) | Pinned matrix, nightly tests, ADRs that record *why*, and a catalog "status" field so the docs warn users. |
+| **Upstream churn** (e.g. cqf-ruler folded into HAPI clinical-reasoning; NextGen Connect moved to a closed license) | Pinned matrix, end-to-end tests on every push, ADRs that record *why*, and a catalog "status" field so the docs warn users. |
 | **Terminology licensing** (CPT, SNOMED, VSAC terms) | Never redistribute restricted content. Fetch with the user's credentials. Synthea's code subset works for demos. Document plainly what's required. |
 | **Resource footprint** (several JVMs) | Profiles; publish RAM numbers; a `lite` path using Blaze + DuckDB. |
 | **Public demo abuse or cost** | $20/month hard budget: precompute in CI, stateless spot instance, read-only API, Caddy rate limits, AWS Budgets alerts, and a scheduled overnight stop as the fallback. |
@@ -373,7 +373,7 @@ kindling/
 ## 10. Success metrics
 
 - Time to first dashboard: **< 30 min** on a 16 GB laptop.
-- Walkthroughs green nightly on **≥ 3** certified matrix combinations.
+- Walkthroughs green on every push on **≥ 3** certified matrix combinations.
 - Engine parity table covering **≥ 10** eCQMs across **≥ 3** engines.
 - Monthly PyPI downloads, contributors from outside the core team, and adoption case
   studies from health systems or payers.
@@ -401,7 +401,7 @@ Done so far:
 
 Next:
 
-1. Run the nightly pipeline at 1,000 patients in GitHub Actions and record timings and
+1. Run the pipeline at 1,000 patients in GitHub Actions (manual run) and record timings and
    HAPI RAM (validates the 4 GB demo box, ADR 0004).
 2. Speed up loading (HAPI `$import` or more parallelism) to hit the 30-minute target.
 3. Spike: CMS347 (statin therapy) on HAPI clinical-reasoning vs. Tuva's CQM438 on the
