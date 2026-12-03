@@ -16,7 +16,15 @@ params:
   subheader_font_size: 0.15
   y_axis_format: $,.0f
   datasource: pmpm__table
-query_context: null
+query_context: '{"datasource": {"id": 0, "type": "table"}, "force": false, "queries": [{"filters": [],
+  "extras": {"having": "", "where": ""}, "applied_time_extras": {}, "columns": [], "metrics": [{"expressionType":
+  "SQL", "sqlExpression": "SUM(paid) / SUM(member_months)", "label": "PMPM", "hasCustomLabel": true, "optionName":
+  "metric_74cfb8088054"}], "orderby": [], "annotation_layers": [], "row_limit": 10000, "series_limit":
+  0, "order_desc": true, "url_params": {}, "custom_params": {}, "custom_form_data": {}}], "form_data":
+  {"viz_type": "big_number_total", "metric": {"expressionType": "SQL", "sqlExpression": "SUM(paid) / SUM(member_months)",
+  "label": "PMPM", "hasCustomLabel": true, "optionName": "metric_74cfb8088054"}, "adhoc_filters": [],
+  "header_font_size": 0.4, "subheader_font_size": 0.15, "y_axis_format": "$,.0f", "datasource": "pmpm__table"},
+  "result_format": "json", "result_type": "full"}'
 cache_timeout: null
 uuid: b316cf97-c49b-5109-81b1-3196e83d68a1
 version: 1.0.0

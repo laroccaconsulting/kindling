@@ -9,9 +9,7 @@ superset fab create-admin \
 superset init
 
 if [ -f "${KINDLING_DUCKDB_PATH:-/data/kindling.duckdb}" ]; then
-  bundle=/tmp/kindling-dashboards.zip
-  (cd /app/kindling/assets && python -m zipfile -c "$bundle" kindling)
-  superset import-dashboards --path "$bundle" --username admin
+  python /app/kindling/import_assets.py /app/kindling/assets/kindling
 else
   echo "No warehouse at ${KINDLING_DUCKDB_PATH:-/data/kindling.duckdb}; run \`kindling run\` first. Skipping dashboard import."
 fi

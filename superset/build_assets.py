@@ -4,11 +4,13 @@
 
 Datasets are virtual (SQL) datasets over the DuckDB warehouse; charts and the dashboard
 layout are defined below. UUIDs are derived from names, so regenerating is stable and
-diffs stay readable. The container imports the bundle on start (entrypoint.sh).
+diffs stay readable. The container imports the bundle on start (entrypoint.sh → import_assets.py),
+overwriting earlier imports, so regenerated assets reach existing installs.
 """
 
 from __future__ import annotations
 
+import json
 import shutil
 import uuid
 from pathlib import Path
@@ -197,6 +199,53 @@ def table(columns: list[str]) -> dict[str, Any]:
     }
 
 
+def query_context(params: dict[str, Any]) -> str:
+    """The query the chart runs, as Superset saves it when a chart is saved in the UI.
+
+    The dashboard builds queries from ``params`` in the browser, but the chart data API
+    (``/api/v1/chart/<id>/data/``), cache warm-up, alerts and reports need a saved query
+    context. The datasource id is a placeholder: the importer swaps in the real one.
+    """
+    viz = params["viz_type"]
+    metrics = params.get("metrics") or ([params["metric"]] if "metric" in params else [])
+    columns: list[str] = []
+    orderby: list[list[Any]] = []
+    if viz == "echarts_timeseries_bar":
+        columns = [params["x_axis"], *params["groupby"]]
+        by_value = params["x_axis_sort"] == metrics[0]["label"]
+        orderby = [[metrics[0], params["x_axis_sort_asc"]] if by_value else [params["x_axis"], True]]
+    elif viz == "pie":
+        columns = params["groupby"]
+        orderby = [[metrics[0], False]] if params.get("sort_by_metric") else []
+    elif viz == "table":
+        columns = params["all_columns"]
+    query = {
+        "filters": [],
+        "extras": {"having": "", "where": ""},
+        "applied_time_extras": {},
+        "columns": columns,
+        "metrics": metrics,
+        "orderby": orderby,
+        "annotation_layers": [],
+        "row_limit": params.get("row_limit", 10000),
+        "series_limit": 0,
+        "order_desc": True,
+        "url_params": {},
+        "custom_params": {},
+        "custom_form_data": {},
+    }
+    return json.dumps(
+        {
+            "datasource": {"id": 0, "type": "table"},
+            "force": False,
+            "queries": [query],
+            "form_data": params,
+            "result_format": "json",
+            "result_type": "full",
+        }
+    )
+
+
 # name → (dataset, params, width in grid units of 12, height)
 CHARTS: dict[str, tuple[str, dict[str, Any], int, int]] = {
     "Patients": ("patients", big_number(PATIENTS), 3, 25),
@@ -244,7 +293,7 @@ def main() -> None:
         shutil.rmtree(OUT)
     write(
         OUT / "metadata.yaml",
-        {"version": "1.0.0", "type": "Dashboard", "timestamp": "2026-01-01T00:00:00+00:00"},
+        {"version": "1.0.0", "type": "assets", "timestamp": "2026-01-01T00:00:00+00:00"},
     )
     write(
         OUT / "databases" / "kindling_warehouse.yaml",
@@ -331,7 +380,7 @@ def main() -> None:
                 "certification_details": None,
                 "viz_type": params["viz_type"],
                 "params": {**params, "datasource": f"{ds}__table"},
-                "query_context": None,
+                "query_context": query_context({**params, "datasource": f"{ds}__table"}),
                 "cache_timeout": None,
                 "uuid": uid("chart", name),
                 "version": "1.0.0",

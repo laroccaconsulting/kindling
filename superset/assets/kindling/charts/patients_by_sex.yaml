@@ -21,7 +21,17 @@ params:
   show_legend: false
   sort_by_metric: true
   datasource: patients__table
-query_context: null
+query_context: '{"datasource": {"id": 0, "type": "table"}, "force": false, "queries": [{"filters": [],
+  "extras": {"having": "", "where": ""}, "applied_time_extras": {}, "columns": ["sex"], "metrics": [{"expressionType":
+  "SQL", "sqlExpression": "COUNT(DISTINCT person_id)", "label": "Patients", "hasCustomLabel": true, "optionName":
+  "metric_170ed4f6f3af"}], "orderby": [[{"expressionType": "SQL", "sqlExpression": "COUNT(DISTINCT person_id)",
+  "label": "Patients", "hasCustomLabel": true, "optionName": "metric_170ed4f6f3af"}, false]], "annotation_layers":
+  [], "row_limit": 20, "series_limit": 0, "order_desc": true, "url_params": {}, "custom_params": {}, "custom_form_data":
+  {}}], "form_data": {"viz_type": "pie", "groupby": ["sex"], "metric": {"expressionType": "SQL", "sqlExpression":
+  "COUNT(DISTINCT person_id)", "label": "Patients", "hasCustomLabel": true, "optionName": "metric_170ed4f6f3af"},
+  "adhoc_filters": [], "row_limit": 20, "donut": true, "show_labels": true, "label_type": "key_percent",
+  "show_legend": false, "sort_by_metric": true, "datasource": "patients__table"}, "result_format": "json",
+  "result_type": "full"}'
 cache_timeout: null
 uuid: 709245cb-ecd8-5c09-8b54-6b3d8b8ef4ea
 version: 1.0.0

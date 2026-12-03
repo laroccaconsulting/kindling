@@ -25,7 +25,17 @@ params:
   rich_tooltip: true
   show_value: true
   datasource: patients__table
-query_context: null
+query_context: '{"datasource": {"id": 0, "type": "table"}, "force": false, "queries": [{"filters": [],
+  "extras": {"having": "", "where": ""}, "applied_time_extras": {}, "columns": ["age_group"], "metrics":
+  [{"expressionType": "SQL", "sqlExpression": "COUNT(DISTINCT person_id)", "label": "Patients", "hasCustomLabel":
+  true, "optionName": "metric_170ed4f6f3af"}], "orderby": [["age_group", true]], "annotation_layers":
+  [], "row_limit": 15, "series_limit": 0, "order_desc": true, "url_params": {}, "custom_params": {}, "custom_form_data":
+  {}}], "form_data": {"viz_type": "echarts_timeseries_bar", "x_axis": "age_group", "metrics": [{"expressionType":
+  "SQL", "sqlExpression": "COUNT(DISTINCT person_id)", "label": "Patients", "hasCustomLabel": true, "optionName":
+  "metric_170ed4f6f3af"}], "groupby": [], "adhoc_filters": [], "row_limit": 15, "order_desc": true, "truncate_metric":
+  true, "show_legend": false, "orientation": "vertical", "x_axis_sort": "age_group", "x_axis_sort_asc":
+  true, "y_axis_format": "SMART_NUMBER", "rich_tooltip": true, "show_value": true, "datasource": "patients__table"},
+  "result_format": "json", "result_type": "full"}'
 cache_timeout: null
 uuid: c6589418-d469-5727-ac36-e83142c62e7c
 version: 1.0.0

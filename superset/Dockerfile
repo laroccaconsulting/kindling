@@ -8,6 +8,7 @@ RUN uv pip install --no-cache --python /app/.venv/bin/python \
 
 COPY superset_config.py /app/pythonpath/superset_config.py
 COPY entrypoint.sh /app/kindling/entrypoint.sh
+COPY import_assets.py /app/kindling/import_assets.py
 COPY assets /app/kindling/assets
 RUN chmod +x /app/kindling/entrypoint.sh
 

@@ -19,7 +19,14 @@ params:
   server_page_length: 10
   include_search: false
   datasource: quality_measures__table
-query_context: null
+query_context: '{"datasource": {"id": 0, "type": "table"}, "force": false, "queries": [{"filters": [],
+  "extras": {"having": "", "where": ""}, "applied_time_extras": {}, "columns": ["measure_id", "measure_name",
+  "denominator", "numerator", "exclusions", "performance_rate"], "metrics": [], "orderby": [], "annotation_layers":
+  [], "row_limit": 100, "series_limit": 0, "order_desc": true, "url_params": {}, "custom_params": {},
+  "custom_form_data": {}}], "form_data": {"viz_type": "table", "query_mode": "raw", "all_columns": ["measure_id",
+  "measure_name", "denominator", "numerator", "exclusions", "performance_rate"], "adhoc_filters": [],
+  "order_by_cols": [], "row_limit": 100, "server_page_length": 10, "include_search": false, "datasource":
+  "quality_measures__table"}, "result_format": "json", "result_type": "full"}'
 cache_timeout: null
 uuid: 84aed71f-d4f0-509e-83f4-c2d48b388e6e
 version: 1.0.0
