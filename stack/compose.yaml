@@ -74,7 +74,10 @@ services:
     image: kindling/superset:local
     profiles: [analytics, full]
     environment:
-      SUPERSET_SECRET_KEY: ${KINDLING_SUPERSET_SECRET:-kindling-local-dev-only-change-me}
+      # Unset: a random key is generated on first boot and kept in the superset-home volume.
+      SUPERSET_SECRET_KEY: ${KINDLING_SUPERSET_SECRET:-}
+      # Anonymous, view-only dashboards (superset/public_role.py). 0 to require signing in.
+      KINDLING_SUPERSET_PUBLIC: ${KINDLING_SUPERSET_PUBLIC:-1}
       SUPERSET_ADMIN_PASSWORD: ${KINDLING_SUPERSET_ADMIN_PASSWORD:-admin}
       KINDLING_DUCKDB_PATH: /data/kindling.duckdb
     ports:
