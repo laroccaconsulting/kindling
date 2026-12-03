@@ -1,0 +1,29 @@
+#!/bin/bash
+# shellcheck disable=SC2154  # the variables are filled in by templatefile() in compute.tf
+# User data for the demo instance: settings for deploy/boot.sh, then the repository at the build
+# being served, then boot.sh itself. Output goes to /var/log/suture-boot.log.
+set -euo pipefail
+exec > >(tee -a /var/log/suture-boot.log) 2>&1
+
+mkdir -p /etc/suture
+cat > /etc/suture/config.env <<'CONFIG'
+SUTURE_REGION=${region}
+SUTURE_ARTIFACTS_BUCKET=${artifacts_bucket}
+SUTURE_PUBLIC_HOST=${public_host}
+SUTURE_ORIGIN_HOST=${origin_host}
+SUTURE_SUPERSET_HOST=${superset_host}
+SUTURE_ACME_EMAIL=${acme_email}
+SUTURE_SSM_PREFIX=${ssm_prefix}
+SUTURE_EIP_ALLOCATION_ID=${eip_allocation}
+SUTURE_REPO_URL=${repository_url}
+CONFIG
+
+dnf install -y -q git
+git clone --quiet --filter=blob:none "${repository_url}" /opt/suture/repo
+# The deploy files from the build being served, if one is published yet (else the default branch).
+sha=$(aws s3 cp --quiet --region "${region}" "s3://${artifacts_bucket}/latest" - 2>/dev/null | tr -d '[:space:]' || true)
+if [ -n "$sha" ]; then
+  git -C /opt/suture/repo fetch --quiet --depth 1 origin "$sha"
+  git -C /opt/suture/repo checkout --quiet --detach "$sha"
+fi
+/opt/suture/repo/deploy/boot.sh

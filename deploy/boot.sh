@@ -6,7 +6,7 @@
 #   deploy/boot.sh restore SHA   restore a given build now (rollbacks, debugging over SSM)
 #
 # The instance is stateless (ADR 0004). Everything comes from three places:
-#   /etc/suture/config.env    non-secret settings, written by user data (deploy/tofu)
+#   /etc/suture/config.env    non-secret settings, written by user data (deploy/terraform)
 #   SSM Parameter Store       secrets, under $SUTURE_SSM_PREFIX
 #   s3://$SUTURE_ARTIFACTS_BUCKET/latest           the build to serve (a commit sha)
 #   s3://$SUTURE_ARTIFACTS_BUCKET/builds/<sha>/    hapi.pgdump, suture.duckdb.zst, SHA256SUMS

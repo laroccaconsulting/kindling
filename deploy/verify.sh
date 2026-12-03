@@ -31,18 +31,19 @@ pass() { printf '  \033[32mok\033[0m    %s\n' "$1"; }
 fail() { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; failed=$((failed + 1)); }
 skip() { printf '  skip  %s\n' "$1"; }
 status() { curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$@"; }
-check() {  # check "description" expected-status curl-args...
+check() {  # check "description" "expected status[ or another]" curl-args...
   local what=$1 want=$2 got
   shift 2
   got=$(status "$@")
-  if [ "$got" = "$want" ]; then pass "$what ($got)"; else fail "$what: expected $want, got $got"; fi
+  if [[ " $want " == *" $got "* ]]; then pass "$what ($got)"; else fail "$what: expected $want, got $got"; fi
 }
 
 echo "FHIR through the portal ($portal/fhir)"
 check "metadata" 200 "$portal/fhir/metadata"
-check "POST Patient is refused" 405 -X POST -H 'Content-Type: application/fhir+json' \
+# CloudFront refuses other methods at the edge (403); Caddy answers 405 behind it and locally.
+check "POST Patient is refused" "403 405" -X POST -H 'Content-Type: application/fhir+json' \
   -d '{"resourceType":"Patient"}' "$portal/fhir/Patient"
-check "DELETE is refused" 405 -X DELETE "$portal/fhir/Patient/does-not-exist"
+check "DELETE is refused" "403 405" -X DELETE "$portal/fhir/Patient/does-not-exist"
 if [ -n "$origin" ]; then
   check "\$everything is refused" 403 "$portal/fhir/Patient/x/\$everything"
   check "\$export is refused" 403 "$portal/fhir/\$export"
