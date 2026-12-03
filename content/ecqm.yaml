@@ -45,6 +45,12 @@ measures:
     bundle: bundles/mat/CMS165FHIR-R2-MeasureExport/CMS165FHIR-v0.5.000-FHIR.json
     tests: input/tests/measure/CMS165FHIRControllingHighBloodPressure
     tuva: null  # Tuva Quality Measures 1.0 does not implement CMS165
+    # Known issues, shown on the portal's measure page (`kindling portal`).
+    notes:
+      - issue: 3
+        text: >-
+          Only one of the two branches that build the qualifying blood pressure readings is limited
+          to the Measurement Period, so a patient's "most recent" reading can come from after it.
 
   CMS122:
     title: "Diabetes: Glycemic Status Assessment Greater Than 9%"
@@ -66,3 +72,8 @@ measures:
     member: CMS68FHIR-v0.3.000-FHIR.json
     tests: input/tests/measure/CMS68FHIRDocumentationofCurrentMedications
     tuva: CQM130  # MIPS 130, the claims/registry version of the same measure
+    notes:
+      - issue: 7
+        text: >-
+          Tuva's CQM130 drops anyone with a death date, even one after the performance period, so
+          patients who died later are in CMS68's denominator but not in Tuva's.
