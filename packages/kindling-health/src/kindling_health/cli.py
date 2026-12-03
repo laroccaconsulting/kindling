@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import __version__, pipeline
+from . import __version__, pipeline, portal
 from .config import Settings
 
 PROFILES = ("core", "analytics", "quality", "full")
@@ -71,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("summary", help="Print headline numbers from the warehouse")
 
+    port = sub.add_parser("portal", help="Build the portal's data files from the warehouse and eCQM results")
+    port.add_argument("--report", help="Pipeline report to read (default: <data dir>/pipeline-report.json)")
+    port.add_argument("--out", help="Where to write them (default: <data dir>/portal)")
+
     args = parser.parse_args(argv)
     s = _settings(args)
 
@@ -80,6 +84,11 @@ def main(argv: list[str] | None = None) -> int:
         return _compose(s, "--profile", "full", "down", *(["--volumes"] if args.volumes else []))
     if args.cmd == "summary":
         print(json.dumps(pipeline.summarize(s, log=lambda m: None), indent=2, default=str))
+        return 0
+    if args.cmd == "portal":
+        portal.build(
+            s, out=Path(args.out) if args.out else None, report=Path(args.report) if args.report else None
+        )
         return 0
     if args.cmd == "run":
         unknown = [x for x in args.steps if x not in pipeline.STEPS]

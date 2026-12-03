@@ -673,11 +673,13 @@ name = "kindling-health"
 version = "0.1.0"
 source = { editable = "packages/kindling-health" }
 dependencies = [
+    { name = "duckdb" },
     { name = "httpx" },
     { name = "kindling-bulk" },
     { name = "kindling-fhir-load" },
     { name = "kindling-sof" },
     { name = "kindling-synthea" },
+    { name = "pyyaml" },
 ]
 
 [package.optional-dependencies]
@@ -690,11 +692,13 @@ dbt = [
 requires-dist = [
     { name = "dbt-core", marker = "extra == 'dbt'", specifier = ">=1.10.5,<2" },
     { name = "dbt-duckdb", marker = "extra == 'dbt'", specifier = ">=1.9" },
+    { name = "duckdb", specifier = ">=1.1" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "kindling-bulk", editable = "packages/kindling-bulk" },
     { name = "kindling-fhir-load", editable = "packages/kindling-fhir-load" },
     { name = "kindling-sof", editable = "packages/kindling-sof" },
     { name = "kindling-synthea", editable = "packages/kindling-synthea" },
+    { name = "pyyaml", specifier = ">=6" },
 ]
 provides-extras = ["dbt"]
 
