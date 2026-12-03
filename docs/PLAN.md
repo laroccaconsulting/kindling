@@ -213,6 +213,8 @@ that every population of a measure has patients in it.
 
 ### 4.5 Hosted reference implementation (`deploy/`)
 
+Go-live checklist and runbook draft: [`deploy/RUNBOOK.md`](https://github.com/laroccaconsulting/kindling/blob/main/deploy/RUNBOOK.md).
+
 The budget is **$10–20/month on AWS**, so the design is **"compute in CI, serve
 cheaply"** ([ADR 0004](decisions/0004-low-cost-aws-hosting.md)):
 
