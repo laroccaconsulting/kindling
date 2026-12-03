@@ -50,7 +50,7 @@ jobs:
         with:
           enable-cache: true
 
-      - run: uv sync --group dbt
+      - run: uv sync --group dbt --group portal
 
       - name: Cache Synthea and Tuva terminology
         uses: actions/cache@v4
@@ -60,8 +60,12 @@ jobs:
             .kindling/tuva-assets
           key: kindling-assets-synthea-${{ env.SYNTHEA_VERSION }}-${{ env.TUVA_ASSETS_VERSION }}
 
-      - name: Start HAPI FHIR
-        run: docker compose -f stack/compose.yaml --profile core up -d
+      # The core profile also starts the portal (Caddy on :8000), which bind-mounts
+      # .kindling/portal; create it first so Docker doesn't create it owned by root.
+      - name: Start HAPI FHIR and the portal
+        run: |
+          mkdir -p .kindling/portal
+          docker compose -f stack/compose.yaml --profile core up -d
 
       - name: Run pipeline
         run: uv run kindling run --patients "$PATIENTS" --report pipeline-report.json
@@ -95,6 +99,23 @@ jobs:
         run: |
           uv run python scripts/ecqm.py prepare
           uv run python -u scripts/ecqm.py evaluate 2>&1 | tee ecqm-evaluate.txt; exit "${PIPESTATUS[0]}"
+
+      # Each Initial Population patient's CQL results, for the portal's patient pages
+      # (ADR 0007: measures are precomputed here, never evaluated on the public server).
+      - name: "eCQMs: trace the Initial Populations"
+        if: env.UMLS_API_KEY != ''
+        run: uv run python -u scripts/ecqm.py trace
+
+      # Without a UMLS key (forks) there are no eCQM results, and the portal hides its CQL parts.
+      - name: Build the portal's data
+        run: uv run kindling portal --report pipeline-report.json
+
+      - name: Portal smoke test (Playwright)
+        run: |
+          uv run playwright install --with-deps chromium
+          export PORTAL_URL=http://localhost:8000
+          export PORTAL_EXPECT=$([ -n "$UMLS_API_KEY" ] && echo ecqm || echo data)
+          uv run pytest portal/tests -p no:cacheprovider
 
       - name: Job summary
         if: always()
@@ -131,6 +152,14 @@ jobs:
           cp pipeline-report.json artifacts/
           # eCQM results (counts and patient ids per population; no VSAC content).
           if [ -d .kindling/ecqm/reports ]; then cp -r .kindling/ecqm/reports artifacts/ecqm-reports; fi
+          # The portal's data (kindling portal): counts, ids, CQL results and CC0 CQL source.
+          cp -r .kindling/portal artifacts/portal
+          # Expanded value sets (.kindling/ecqm/valuesets) are licensed VSAC content and are never
+          # copied. Refuse to publish anything that looks like an expansion.
+          if grep -rlq '"expansion"' artifacts/portal artifacts/ecqm-reports 2>/dev/null; then
+            echo "::error::ValueSet expansion found in the artifacts; refusing to publish VSAC content"
+            exit 1
+          fi
           # DuckDB warehouse (Tuva marts + flattened FHIR) for Superset and downloads.
           zstd -q -19 -T0 .kindling/warehouse/kindling.duckdb -o artifacts/kindling.duckdb.zst
           # artifacts/hapi.pgdump (the FHIR server database the demo box restores instead of
