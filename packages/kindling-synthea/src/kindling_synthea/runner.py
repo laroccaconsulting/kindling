@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import urllib.request
 from dataclasses import dataclass, field
@@ -33,8 +35,51 @@ PRESETS: dict[str, dict[str, str]] = {
 }
 
 
+MIN_JAVA = 17
+
+
 class SyntheaError(RuntimeError):
     pass
+
+
+def _java_install_hint() -> str:
+    if sys.platform == "darwin":
+        return "`brew install openjdk@21`, then put /opt/homebrew/opt/openjdk@21/bin on PATH"
+    if sys.platform.startswith("linux"):
+        return "e.g. `apt install openjdk-21-jre-headless`"
+    return "e.g. Eclipse Temurin 21 from https://adoptium.net"
+
+
+def parse_java_version(output: str) -> int | None:
+    """Major version from ``java -version`` output: '"21.0.2"' → 21, '"1.8.0_392"' → 8."""
+    m = re.search(r'version "(\d+)(?:\.(\d+))?', output)
+    if not m:
+        return None
+    major = int(m.group(1))
+    return int(m.group(2) or 0) if major == 1 else major
+
+
+def check_java(java: str = "java") -> int:
+    """Return the major version of ``java``, or raise if it is missing or older than 17.
+
+    Runs the binary rather than just finding it: on macOS /usr/bin/java is a stub that
+    exists even when no JDK is installed.
+    """
+    need = f"Synthea needs Java {MIN_JAVA}+ on PATH ({_java_install_hint()})."
+    if shutil.which(java) is None:
+        raise SyntheaError(need)
+    try:
+        proc = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SyntheaError(f"{need} Running `{java} -version` failed: {exc}") from exc
+    output = (proc.stderr or "") + (proc.stdout or "")
+    version = parse_java_version(output) if proc.returncode == 0 else None
+    if version is None:
+        detail = output.strip().splitlines()[0] if output.strip() else f"exit code {proc.returncode}"
+        raise SyntheaError(f"{need} `{java} -version` said: {detail}")
+    if version < MIN_JAVA:
+        raise SyntheaError(f"{need} Found Java {version} at {shutil.which(java)}.")
+    return version
 
 
 @dataclass
@@ -175,8 +220,7 @@ def generate(
     The same seed, reference date, version and settings always produce the same patients,
     which is what lets Kindling assert on measure counts in CI.
     """
-    if shutil.which("java") is None:
-        raise SyntheaError("Synthea needs Java 17+ on PATH (e.g. `apt install openjdk-21-jre-headless`).")
+    check_java()
     out = Path(out_dir).resolve()
     if clean and out.exists():
         shutil.rmtree(out)
