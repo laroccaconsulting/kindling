@@ -138,7 +138,7 @@ Docker Compose with **profiles**, so people start only what they need:
 A single entry point:
 
 ```bash
-pipx install suture-health
+pipx install suturehealth
 suture up --profile analytics --patients 1000
 suture open dashboards
 ```
@@ -148,29 +148,30 @@ combinations, and CI runs the full set of walkthroughs against each one on every
 
 ### 4.3 Python glue libraries (`packages/`, published to PyPI)
 
-A `uv` workspace publishing independent packages under the `suture-` prefix. `suture`
-itself is taken on PyPI; `suture-health`, `suture-cql` and `suture-fhir` were free
-at the time of writing and should be reserved early. Each package does one job and has no
-stack dependency, so enterprises can use them without the rest of Suture.
+One package, `suturehealth` (`suture` itself isn't available on PyPI), holding the `suture`
+CLI and one module per job. Each module has no stack dependency, so enterprises can use it
+without the rest of Suture. The modules' dependencies are light, so one install costs little;
+heavy extras such as dbt stay optional (`suturehealth[dbt]`). A module can be split into its
+own package later if there is demand for it on its own.
 
-| Package | Job |
+| Module | Job |
 |---|---|
-| `suture-health` | CLI and orchestrator (`suture up/load/run/open`), a thin umbrella. |
-| `suture-synthea` | Run Synthea reproducibly (seeded, pinned JAR, config presets for population, modules, claims exporters) from Python. |
-| `suture-fhir-load` | Load bundles into *any* FHIR server correctly: dependency ordering (practitioner/org bundles first), transaction vs. batch, reference rewriting, retries, `$import` where supported, progress reporting. |
-| `suture-bulk` | Bulk Data `$export` client (kick-off, polling, auth) → NDJSON → Parquet. |
-| `suture-sof` | SQL-on-FHIR v2 ViewDefinition runner targeting DuckDB (and other SQL engines), plus a library of views that produce **Tuva input-layer tables** from FHIR. Evaluate and reuse existing work (Tuva's FHIR connectors, Pathling, Google FHIR Data Pipes) before building. |
-| `suture-cql` | **One API over many CQL engines.** See below. |
-| `suture-content` | Fetch, pin and package CQL/measure content from upstream repos; expand value sets through VSAC using the *user's* UMLS key; build FHIR NPM packages; never redistribute restricted content. |
-| `suture-terminology` | Helpers for loading code systems and value sets into a terminology server, with licensing checks built in. |
+| `suturehealth.cli` | CLI and orchestrator (`suture up/run/summary/...`), a thin umbrella. |
+| `suturehealth.synthea` | Run Synthea reproducibly (seeded, pinned JAR, config presets for population, modules, claims exporters) from Python. |
+| `suturehealth.load` | Load bundles into *any* FHIR server correctly: dependency ordering (practitioner/org bundles first), transaction vs. batch, reference rewriting, retries, `$import` where supported, progress reporting. |
+| `suturehealth.bulk` | Bulk Data `$export` client (kick-off, polling, auth) → NDJSON → Parquet. |
+| `suturehealth.sof` | SQL-on-FHIR v2 ViewDefinition runner targeting DuckDB (and other SQL engines), plus a library of views that produce **Tuva input-layer tables** from FHIR. Evaluate and reuse existing work (Tuva's FHIR connectors, Pathling, Google FHIR Data Pipes) before building. |
+| `suturehealth.cql` | **One API over many CQL engines.** See below. |
+| `suturehealth.content` | Fetch, pin and package CQL/measure content from upstream repos; expand value sets through VSAC using the *user's* UMLS key; build FHIR NPM packages; never redistribute restricted content. |
+| `suturehealth.terminology` | Helpers for loading code systems and value sets into a terminology server, with licensing checks built in. |
 
-#### `suture-cql` in more detail
+#### `suturehealth.cql` in more detail
 
 The CQL world has good engines, but each has its own data-access plumbing and its own
-way of being invoked. `suture-cql` hides that behind one interface:
+way of being invoked. `suturehealth.cql` hides that behind one interface:
 
 ```python
-from suture_cql import Measure, backends
+from suturehealth.cql import Measure, backends
 
 m = Measure.from_package("ecqm-content-qicore-2025", "CMS165")
 report = m.evaluate(
@@ -247,8 +248,8 @@ person can use.
 
 ### Phase 1: "Zero to dashboard" MVP (weeks 3–8)
 - `stack/` `core` + `analytics` profiles.
-- `suture-synthea`, `suture-fhir-load`, `suture-bulk` v0.1.
-- FHIR → Tuva input layer path (via `suture-sof` or an existing Tuva connector, per ADR).
+- `suturehealth.synthea`, `.load` and `.bulk` v0.1.
+- FHIR → Tuva input layer path (via `suturehealth.sof` or an existing Tuva connector, per ADR).
 - Tuva running on DuckDB, with starter Superset dashboards stored as code (exported asset
   bundles).
 - Walkthrough #1 and a CI job that runs it end-to-end on every push.
@@ -257,7 +258,7 @@ person can use.
 patients in under 30 minutes on a laptop.
 
 **Status (2026-09-25): working end to end at 100 patients.** Pipeline, CI workflows,
-Superset dashboard and the first walkthrough are in place. `suture-sof` passes all 144
+Superset dashboard and the first walkthrough are in place. `suturehealth.sof` passes all 144
 SQL on FHIR conformance cases. Still to do: measure 1,000 patients in CI (loading alone is
 ~30 min, so the "under 30 minutes" target will need `$import` or parallel loading).
 
@@ -271,16 +272,16 @@ QI-Core retrieves and evaluates on HAPI; walkthrough #2 is
 Follow-ups are tracked as GitHub issues: upstream reports (CMS165 defect [#3](https://github.com/laroccaconsulting/suture/issues/3), HAPI
 period precision [#4](https://github.com/laroccaconsulting/suture/issues/4) and paging [#5](https://github.com/laroccaconsulting/suture/issues/5), engine memory [#6](https://github.com/laroccaconsulting/suture/issues/6), Tuva CQM130
 [#7](https://github.com/laroccaconsulting/suture/issues/7)); other CQL engines [#8](https://github.com/laroccaconsulting/suture/issues/8); a curated cohort [#9](https://github.com/laroccaconsulting/suture/issues/9); packaging as
-`suture-content` / `suture-cql` [#10](https://github.com/laroccaconsulting/suture/issues/10); reproducible Synthea output [#11](https://github.com/laroccaconsulting/suture/issues/11); and
+`suturehealth.content` / `.cql` [#10](https://github.com/laroccaconsulting/suture/issues/10); reproducible Synthea output [#11](https://github.com/laroccaconsulting/suture/issues/11); and
 version upgrades [#12](https://github.com/laroccaconsulting/suture/issues/12).
 - `quality` profile: HAPI clinical-reasoning plus Blaze.
-- `suture-content` pulling a starter set of about 5 eCQMs with VSAC expansion via the
+- `suturehealth.content` pulling a starter set of about 5 eCQMs with VSAC expansion via the
   user's UMLS key. Start with measures Tuva also implements, so the CQL vs. SQL
   cross-check has something to compare. Tuva Quality Measures 1.0 ships CMS347 / MIPS 438
   (statin therapy), CMS68 / MIPS 130 (current medications), MIPS 131 (pain assessment)
   and the Part D adherence and statin measures. It no longer ships CMS165, so CMS165 is a
   CQL-only walkthrough.
-- `suture-cql` v0.1 with the `FhirServer` and `JavaEngine` backends.
+- `suturehealth.cql` v0.1 with the `FhirServer` and `JavaEngine` backends.
 - Parity harness v1, with the parity table published on the site.
 - Walkthroughs #2 and #3 (CQL vs. Tuva SQL cross-check).
 - CQL authoring dev container (VS Code CQL extension, translator, test runner).
@@ -290,7 +291,7 @@ and SQL agree and why they differ.
 
 ### Phase 3: Clinical and apps (weeks 14–20)
 - `clinical` profile: Medplum, Keycloak with SMART, a SMART launcher, sample SMART apps.
-- CDS Hooks service backed by `suture-cql` (reusing CDS Connect content).
+- CDS Hooks service backed by `suturehealth.cql` (reusing CDS Connect content).
 - `ehr-legacy` profile with OpenEMR/OpenMRS, and a guide on "FHIR-native vs. FHIR-facade
   EHRs" covering how to get Synthea data into each (e.g. via C-CDA import).
 - Inferno test runs against the stack, published as a conformance snapshot.
@@ -306,7 +307,7 @@ and SQL agree and why they differ.
 
 ### Phase 5: Enterprise adoption (week 20+)
 - Walkthrough #6: warehouse adapters (Postgres, Snowflake, Databricks, BigQuery).
-- `suture-cql` `JsEngine` backend, and the research `Sql` backend.
+- `suturehealth.cql` `JsEngine` backend, and the research `Sql` backend.
 - OMOP bridge guide (FHIR ↔ OMOP, Tuva ↔ OMOP) for OHDSI shops.
 - Payer track: CARIN BB, claims data (CMS synthetic claims, SynPUF) → Tuva, and the
   Da Vinci IGs worth knowing.
@@ -324,14 +325,8 @@ suture/
 │   └── decisions/
 ├── catalog/              # one YAML per upstream tool → generates landscape pages
 ├── stack/                # docker compose profiles, configs, matrix.yaml
-├── packages/             # uv workspace of suture-* PyPI packages
-│   ├── suture-health/
-│   ├── suture-synthea/
-│   ├── suture-fhir-load/
-│   ├── suture-bulk/
-│   ├── suture-sof/
-│   ├── suture-cql/
-│   └── suture-content/
+├── packages/             # uv workspace
+│   └── suturehealth/     # the PyPI package: CLI + synthea, load, bulk, sof, cql, content
 ├── content/              # manifests pointing at upstream CQL/measure content + fixtures
 ├── dbt/                  # dbt project wiring Tuva to Suture's input layer
 ├── deploy/               # hosted reference: terraform, helm, runbooks

@@ -130,9 +130,9 @@ Most of the work in this walkthrough is done by upstream projects. Suture's part
 the seams:
 
 - **Load order.** Synthea patient bundles reference practitioners and organizations by
-  *conditional reference*, so provider bundles must load first (`suture-fhir-load`).
+  *conditional reference*, so provider bundles must load first (`suturehealth.load`).
 - **Flattening.** Standard SQL on FHIR views rather than bespoke scripts, so the same
-  definitions work on other engines (`suture-sof`).
+  definitions work on other engines (`suturehealth.sof`).
 - **Terminology.** Tuva normally reads its terminology from S3 on every `dbt seed`;
   Suture mirrors it once and points Tuva at the local copy.
 - **Synthea → Tuva.** SNOMED → ICD-10-CM, RxNorm → NDC, derived settings, bill types and

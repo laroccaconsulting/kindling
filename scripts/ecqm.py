@@ -614,7 +614,7 @@ def prepare_resource(
 
 
 def cmd_prepare(args: argparse.Namespace) -> None:
-    from suture_bulk import bulk_export
+    from suturehealth.bulk import bulk_export
 
     mapping = qicore_mapping(manifest())
     types = sorted({json.loads(p.read_text())["type"] for p in _profile_files(mapping)})
@@ -690,7 +690,7 @@ def tuva_counts(measure_id: str) -> dict[str, Any] | None:
 def patient_ids(c: httpx.Client, base_url: str) -> list[str]:
     ids = [r["id"] for r in search_all(c, "Patient", {"_count": 1000, "_elements": "id"})]
     if len(ids) < count(c, "Patient"):  # HAPI paging can stop early; fall back to $export
-        from suture_bulk import bulk_export
+        from suturehealth.bulk import bulk_export
 
         export = bulk_export(base_url, DATA / "patients-export", types=["Patient"])
         ids = [

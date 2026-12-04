@@ -1,15 +1,15 @@
 name: Release to PyPI
 
-# Publishes the suture-* packages (packages/*) to PyPI with Trusted Publishing: no API
+# Publishes suturehealth (packages/suturehealth) to PyPI with Trusted Publishing: no API
 # tokens, PyPI trusts this workflow's OIDC identity instead. To release:
 #
-#   1. Bump `version` in every packages/*/pyproject.toml and `__version__` in each package's
-#      __init__.py (the packages are released in lockstep), and merge to main.
+#   1. Bump `version` in packages/suturehealth/pyproject.toml and `__version__` in
+#      src/suturehealth/__init__.py, and merge to main.
 #   2. git tag v0.2.0 && git push origin v0.2.0
 #
 # The publish job runs in the `pypi` GitHub environment; add required reviewers there to make
 # each release wait for an approval. Files already on PyPI are skipped, so re-running a release
-# is safe. Each project on pypi.org needs a trusted publisher for this repository, this workflow
+# is safe. The project on pypi.org needs a trusted publisher for this repository, this workflow
 # file (release.yml) and the `pypi` environment.
 
 on:
@@ -27,29 +27,28 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
 
-      - name: Tag matches every package version
+      - name: Tag matches the package version
         run: |
           python3 - "${GITHUB_REF_NAME#v}" <<'EOF'
           import pathlib, re, sys, tomllib
           want, bad = sys.argv[1], []
-          for pyproject in sorted(pathlib.Path("packages").glob("*/pyproject.toml")):
-              project = tomllib.loads(pyproject.read_text())["project"]
-              module = project["name"].replace("-", "_")
-              init = pyproject.parent / "src" / module / "__init__.py"
-              dunder = re.search(r'^__version__ = "([^"]+)"', init.read_text(), re.M)
-              for where, got in [(pyproject, project["version"]), (init, dunder and dunder[1])]:
-                  if got != want:
-                      bad.append(f"{where}: {got} (tag says {want})")
+          pkg = pathlib.Path("packages/suturehealth")
+          version = tomllib.loads((pkg / "pyproject.toml").read_text())["project"]["version"]
+          init = pkg / "src" / "suturehealth" / "__init__.py"
+          dunder = re.search(r'^__version__ = "([^"]+)"', init.read_text(), re.M)
+          for where, got in [(pkg / "pyproject.toml", version), (init, dunder and dunder[1])]:
+              if got != want:
+                  bad.append(f"{where}: {got} (tag says {want})")
           if bad:
               print("::error::Version mismatch:\n" + "\n".join(bad))
               sys.exit(1)
-          print(f"All packages are at {want}")
+          print(f"suturehealth is at {want}")
           EOF
 
       - name: Build
-        run: for p in packages/*/; do uv build --out-dir dist "$p"; done
+        run: uv build --out-dir dist packages/suturehealth
 
-      - name: Check metadata and READMEs render
+      - name: Check metadata and README render
         run: uvx twine check --strict dist/*
 
       - uses: actions/upload-artifact@v4
@@ -63,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/suture-health/
+      url: https://pypi.org/project/suturehealth/
     permissions:
       id-token: write  # Trusted Publishing
     steps:

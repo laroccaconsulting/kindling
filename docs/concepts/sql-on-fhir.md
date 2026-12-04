@@ -22,11 +22,11 @@ FHIRPath expressions become which columns:
 ```
 
 Because the view is data, not code, the same definition runs on any conforming engine:
-Pathling on Spark, Aidbox inside Postgres, or `suture-sof` in Python.
+Pathling on Spark, Aidbox inside Postgres, or `suturehealth.sof` in Python.
 
-## suture-sof
+## suturehealth.sof
 
-`suture-sof` is a small, dependency-light implementation for Python and DuckDB:
+`suturehealth.sof` is a small, dependency-light implementation for Python and DuckDB:
 
 - A FHIRPath engine that compiles expressions to Python closures.
 - Full ViewDefinition semantics: `forEach`, `forEachOrNull`, `repeat`, `unionAll`,
@@ -36,21 +36,21 @@ Pathling on Spark, Aidbox inside Postgres, or `suture-sof` in Python.
 - Streams NDJSON (e.g. a Bulk Data export) into DuckDB tables or Parquet files.
 
 ```bash
-pip install suture-sof
-suture-sof run ./bulk-export --duckdb fhir.duckdb          # bundled US Core views
-suture-sof run ./bulk-export --views ./my-views --parquet out/
+pip install suturehealth
+suture sof run ./bulk-export --duckdb fhir.duckdb          # bundled US Core views
+suture sof run ./bulk-export --views ./my-views --parquet out/
 ```
 
 ```python
-from suture_sof import View
-from suture_sof.runner import bundled_views, run_views
+from suturehealth.sof import View
+from suturehealth.sof.runner import bundled_views, run_views
 
 run_views(bundled_views("us_core"), "bulk-export/", duckdb="fhir.duckdb")
 ```
 
 ## The bundled US Core views
 
-`suture_sof/views/us_core/` holds 19 views covering Patient, Encounter, Condition,
+`suturehealth/sof/views/us_core/` holds 19 views covering Patient, Encounter, Condition,
 Procedure, Observation (and components), DiagnosticReport results, MedicationRequest,
 Medication, Immunization, AllergyIntolerance, Practitioner(Role), Organization, Location,
 Coverage, and ExplanationOfBenefit (headers, lines and diagnoses). They describe the FHIR

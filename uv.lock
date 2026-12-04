@@ -9,12 +9,8 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "suture-bulk",
-    "suture-fhir-load",
-    "suture-health",
-    "suture-sof",
-    "suture-synthea",
     "suture-workspace",
+    "suturehealth",
 ]
 
 [[package]]
@@ -2002,91 +1998,11 @@ wheels = [
 ]
 
 [[package]]
-name = "suture-bulk"
-version = "0.1.0"
-source = { editable = "packages/suture-bulk" }
-dependencies = [
-    { name = "httpx" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
-
-[[package]]
-name = "suture-fhir-load"
-version = "0.1.0"
-source = { editable = "packages/suture-fhir-load" }
-dependencies = [
-    { name = "httpx" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
-
-[[package]]
-name = "suture-health"
-version = "0.1.0"
-source = { editable = "packages/suture-health" }
-dependencies = [
-    { name = "duckdb" },
-    { name = "httpx" },
-    { name = "pyyaml" },
-    { name = "suture-bulk" },
-    { name = "suture-fhir-load" },
-    { name = "suture-sof" },
-    { name = "suture-synthea" },
-]
-
-[package.optional-dependencies]
-dbt = [
-    { name = "dbt-core" },
-    { name = "dbt-duckdb" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "dbt-core", marker = "extra == 'dbt'", specifier = ">=1.10.5,<2" },
-    { name = "dbt-duckdb", marker = "extra == 'dbt'", specifier = ">=1.9" },
-    { name = "duckdb", specifier = ">=1.1" },
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "pyyaml", specifier = ">=6" },
-    { name = "suture-bulk", editable = "packages/suture-bulk" },
-    { name = "suture-fhir-load", editable = "packages/suture-fhir-load" },
-    { name = "suture-sof", editable = "packages/suture-sof" },
-    { name = "suture-synthea", editable = "packages/suture-synthea" },
-]
-provides-extras = ["dbt"]
-
-[[package]]
-name = "suture-sof"
-version = "0.1.0"
-source = { editable = "packages/suture-sof" }
-dependencies = [
-    { name = "duckdb" },
-    { name = "pyarrow" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "duckdb", specifier = ">=1.1" },
-    { name = "pyarrow", specifier = ">=15" },
-]
-
-[[package]]
-name = "suture-synthea"
-version = "0.1.0"
-source = { editable = "packages/suture-synthea" }
-
-[[package]]
 name = "suture-workspace"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "suture-bulk" },
-    { name = "suture-fhir-load" },
-    { name = "suture-health" },
-    { name = "suture-sof" },
-    { name = "suture-synthea" },
+    { name = "suturehealth" },
 ]
 
 [package.dev-dependencies]
@@ -2109,13 +2025,7 @@ portal = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "suture-bulk", editable = "packages/suture-bulk" },
-    { name = "suture-fhir-load", editable = "packages/suture-fhir-load" },
-    { name = "suture-health", editable = "packages/suture-health" },
-    { name = "suture-sof", editable = "packages/suture-sof" },
-    { name = "suture-synthea", editable = "packages/suture-synthea" },
-]
+requires-dist = [{ name = "suturehealth", editable = "packages/suturehealth" }]
 
 [package.metadata.requires-dev]
 dbt = [
@@ -2133,6 +2043,34 @@ portal = [
     { name = "playwright", specifier = ">=1.48" },
     { name = "pytest", specifier = ">=8" },
 ]
+
+[[package]]
+name = "suturehealth"
+version = "0.1.0"
+source = { editable = "packages/suturehealth" }
+dependencies = [
+    { name = "duckdb" },
+    { name = "httpx" },
+    { name = "pyarrow" },
+    { name = "pyyaml" },
+]
+
+[package.optional-dependencies]
+dbt = [
+    { name = "dbt-core" },
+    { name = "dbt-duckdb" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dbt-core", marker = "extra == 'dbt'", specifier = ">=1.10.5,<2" },
+    { name = "dbt-duckdb", marker = "extra == 'dbt'", specifier = ">=1.9" },
+    { name = "duckdb", specifier = ">=1.1" },
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pyarrow", specifier = ">=15" },
+    { name = "pyyaml", specifier = ">=6" },
+]
+provides-extras = ["dbt"]
 
 [[package]]
 name = "tabulate"

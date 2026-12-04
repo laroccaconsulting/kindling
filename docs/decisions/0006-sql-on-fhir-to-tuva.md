@@ -20,7 +20,7 @@ Options considered:
 ## Decision
 Option 4, in two clearly separated steps:
 
-- **Flatten (`suture-sof`).** Standard SQL on FHIR v2 ViewDefinitions turn Bulk Data
+- **Flatten (`suturehealth.sof`).** Standard SQL on FHIR v2 ViewDefinitions turn Bulk Data
   NDJSON into generic tables (`fhir.patient`, `fhir.explanation_of_benefit_item`, …).
   The views are plain JSON, portable to any SQL on FHIR engine (Pathling, Aidbox, etc.),
   and describe US Core resources, not Tuva.
@@ -28,7 +28,7 @@ Option 4, in two clearly separated steps:
   the Tuva input layer and runs Tuva Core and the Quality Measures package. All the
   Synthea-specific judgment calls live here, in SQL, next to comments explaining them.
 
-`suture-sof` includes its own FHIRPath engine and passes all 144 cases of the shared SQL
+`suturehealth.sof` includes its own FHIRPath engine and passes all 144 cases of the shared SQL
 on FHIR conformance suite.
 
 ## Consequences

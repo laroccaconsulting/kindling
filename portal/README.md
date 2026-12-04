@@ -31,7 +31,7 @@ For the CQL parts, run the eCQM steps first ([Your first eCQM](../docs/guides/fi
 | Overview (`index.html`): the six stages, with live FHIR counts | Done |
 | Caddy service in `stack/compose.yaml`, read-only `/fhir` | Done |
 | `scripts/ecqm.py trace`: every Initial Population patient's CQL results, as JSON | Done. First run against real VSAC content 2026-12-03 (100 patients: 8 + 5 + 50 traces) |
-| `suture portal` data build (`packages/suture-health/src/suture_health/portal.py`) | Done, with unit tests |
+| `suture portal` data build (`packages/suturehealth/src/suturehealth/portal.py`) | Done, with unit tests |
 | Patients, Patient, Measures, Measure and Dashboards pages | Done |
 | Pipeline: run `trace` and `suture portal`, include `.suture/portal` in the artifacts | Done |
 | Playwright smoke test of every page in CI (`portal/tests`) | Done |
@@ -73,7 +73,7 @@ const build = await shell({ page: "patients.html", stage: "fhir" });
 
 ## Data contract (`suture portal` → `.suture/portal/`)
 
-`suture portal` is a new subcommand in `packages/suture-health` (a `portal.py` module,
+`suture portal` is a new subcommand in `packages/suturehealth` (a `portal.py` module,
 called from `cli.py`). It reads:
 - the warehouse (`.suture/warehouse/suture.duckdb`, read-only);
 - the pipeline report, if `--report` was given to `suture run`;
@@ -99,7 +99,7 @@ It writes the files below. Tuva's `person_id` is the FHIR `Patient.id`
 locally.
 
 **`views.json`**: how each SQL-on-FHIR table is made, from the ViewDefinitions `flatten` runs
-(`suture-sof`'s bundled US Core set), for the patient page's "How this table is made".
+(the bundled US Core set in `suturehealth.sof`), for the patient page's "How this table is made".
 ```json
 {"fhir.condition": {"resource": "Condition", "title": "Conditions", "description": "…",
   "columns": [{"name": "code_code", "path": "code.coding.first().code", "type": "code", "for_each": null}],

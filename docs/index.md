@@ -30,13 +30,15 @@ flowchart LR
 
 ## The pieces Suture ships
 
-| Package | What it does |
+The Python pieces install together with `pip install suturehealth`; see [The Python package](packages.md).
+
+| Piece | What it does |
 |---|---|
-| `suture-synthea` | Run a pinned Synthea release reproducibly from Python |
-| `suture-fhir-load` | Load bundles into any FHIR server in dependency order, with retries |
-| `suture-bulk` | FHIR Bulk Data `$export` client → NDJSON |
-| `suture-sof` | SQL on FHIR v2 engine → DuckDB/Parquet (passes the full conformance suite) |
-| `suture-health` | The `suture` CLI that runs it all, plus a Tuva terminology mirror |
+| `suturehealth.synthea` | Run a pinned Synthea release reproducibly from Python |
+| `suturehealth.load` | Load bundles into any FHIR server in dependency order, with retries |
+| `suturehealth.bulk` | FHIR Bulk Data `$export` client → NDJSON |
+| `suturehealth.sof` | SQL on FHIR v2 engine → DuckDB/Parquet (passes the full conformance suite) |
+| `suture` command | The CLI that runs it all, plus a Tuva terminology mirror |
 | `dbt/` | A Tuva connector that maps flattened FHIR to Tuva's input layer |
 
 !!! note "Synthetic data only"

@@ -47,7 +47,7 @@ should be re-verified when each entry is written.
 | Tool | Role | Notes |
 |---|---|---|
 | **Tuva Project** | dbt analytics | Input layer (claims + clinical) → core → marts (CMS-HCC, quality measures, readmissions, chronic conditions, financial PMPM, ED classification, CCSR). Runs on DuckDB, Postgres, Snowflake, BigQuery, Databricks, Redshift and Fabric. |
-| Tuva FHIR connectors | FHIR → Tuva input layer | Evaluate before building `suture-sof` views. |
+| Tuva FHIR connectors | FHIR → Tuva input layer | Evaluate before building `suturehealth.sof` views. |
 | **SQL on FHIR v2** | Flattening spec | ViewDefinitions turn FHIR resources into tables. There are several implementations. |
 | Pathling | FHIR analytics on Spark | Supports SQL on FHIR, FHIRPath queries and terminology-aware functions. |
 | Google FHIR Data Pipes | FHIR → Parquet pipelines | Beam-based, with SQL on FHIR views. |

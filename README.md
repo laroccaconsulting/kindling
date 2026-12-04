@@ -48,7 +48,7 @@ what to do about them: [`docs/faq.md`](docs/faq.md).
 
 | Path | What's there |
 |---|---|
-| `packages/` | `suture-*` Python packages (uv workspace): synthea, fhir-load, bulk, sof, health (CLI) |
+| `packages/` | The `suturehealth` Python package (uv workspace): the `suture` CLI plus synthea, load, bulk and sof |
 | `dbt/` | Tuva connector: flattened FHIR → Tuva input layer → Tuva Core + Quality Measures |
 | `stack/` | Docker Compose profiles and the certified version matrix |
 | `content/` | Manifests of the CQL measure content Suture runs (pointers to upstream, not copies) |

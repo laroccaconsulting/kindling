@@ -31,9 +31,9 @@ jobs:
         run: uv run mypy
       - name: Tests (incl. SQL on FHIR conformance suite)
         run: uv run pytest --junitxml=pytest.xml
-      - name: Build packages
+      - name: Build the package
         run: |
-          for p in packages/*/; do uv build --out-dir dist "$p"; done
+          uv build --out-dir dist packages/suturehealth
           ls -l dist
 
   dbt:
